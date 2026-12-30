@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Test Map Morceau 1 - Relief, Côte, Digue, Quais &amp; Ciel</title>
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #1b222c;
+        font-family: system-ui, sans-serif;
+      }
+      #hud {
+        position: fixed;
+        top: 12px;
+        left: 12px;
+        padding: 10px 14px;
+        border-radius: 8px;
+        background: rgba(20, 26, 34, 0.85);
+        color: #f2f5f8;
+        font-size: 13px;
+        line-height: 1.5;
+      }
+      #hud button {
+        margin-top: 6px;
+        margin-right: 6px;
+        padding: 4px 8px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        border-radius: 5px;
+        background: #2c394b;
+        color: #fff;
+        cursor: pointer;
+        font-size: 12px;
+      }
+      #hud button:hover {
+        background: #3b4d65;
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "../vendor/three.module.js",
+          "three/addons/": "../vendor/addons/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="hud">
+      <div><strong>Test Map Morceau 1 — Relief &amp; Côte (2,4 km × 2,4 km)</strong></div>
+      <div id="readout">Glisser : rotation · Molette : zoom · Clic droit : déplacer</div>
+      <div>
+        <button id="btnBeach" type="button">Plage &amp; Dunes</button>
+        <button id="btnSeawall" type="button">Digue</button>
+        <button id="btnQuays" type="button">Quais Port Marina</button>
+        <button id="btnCliff" type="button">Falaise &amp; Coteaux</button>
+        <button id="btnOverview" type="button">Vue Aérienne</button>
+      </div>
+    </div>
+    <script type="module" src="./test-terrain-sky.js"></script>
+  </body>
+</html>
