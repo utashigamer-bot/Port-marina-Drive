@@ -74,7 +74,7 @@ document.documentElement.lang = 'fr';
       if (window.__PMD?.world) window.__PMD.world.hurry = 1;
       if (ready && !preloaded) {
         preloaded = true;
-        for (const c of CARS) loadCar(c).catch(() => {});
+        loadCar(car()).catch(() => {}); // seulement la BMW choisie : précharger les 3 chargeait la mémoire iPhone (rechargements aléatoires)
         window.__PMD_loadSuit?.();
         try { window.__PMD?.renderer?.compile(window.__PMD.scene, window.__PMD.camera); } catch (e) {}
       }
@@ -511,6 +511,9 @@ body.pmd-origmap #pd-ui,body.pmd-origmap #pd-uiframe{visibility:visible !importa
 body.pmd-origmap #pd-ui *,body.pmd-origmap #pd-uiframe *{opacity:1 !important;visibility:visible !important}
 body.pmd-origmap .pd-hubtabs,body.pmd-origmap .pd-hubcash,body.pmd-origmap .pd-bar,
 body.pmd-origmap .pd-fsbtn{display:none !important}
+/* aucune autre page de l'ancien jeu ne peut s'afficher par-dessus la carte */
+body.pmd-origmap #pd-ui .pd-screen:not(.pd-s-start){display:none !important;visibility:hidden !important;pointer-events:none !important}
+body.pmd-origmap .pd-scrim,body.pmd-origmap .pd-dim{display:none !important}
 body.pmd-origmap .pd-hubbar{background:#05090f !important;border-bottom:2px solid var(--bmw)}
 body.pmd-origmap #pmd-hud{display:none !important}
 body.pmd-origmap .pd-hubgo{background:var(--bmw) !important;color:#fff !important;border-radius:999px;
@@ -536,17 +539,41 @@ function translateMap() {
     }
   }
 }
-let origMapOpen = false, lastTranslate = 0;
+let origMapOpen = false, lastTranslate = 0, mapOpenedAt = 0, mapGuardHits = 0;
 function setOrigMap(open) {
+  if (open && !origMapOpen) mapOpenedAt = performance.now();
   origMapOpen = open;
   document.body.classList.toggle('pmd-origmap', open);
   if (open) { translateMap(); lastTranslate = performance.now(); }
 }
+// Le tap qui ouvre la carte ne doit pas retomber sur un bouton de l'ancien
+// jeu apparu sous le doigt (barre du haut : Liste, Fermer…) : on avale tout
+// clic sur #pd-ui pendant 800 ms après l'ouverture. Notre bouton Fermer est
+// hors #pd-ui, il reste utilisable.
+addEventListener('click', e => {
+  if (origMapOpen && performance.now() - mapOpenedAt < 800 && e.target.closest?.('#pd-ui')) {
+    window.__PMD_SHIELD = (window.__PMD_SHIELD || 0) + 1;
+    e.preventDefault(); e.stopImmediatePropagation();
+  }
+  // les onglets de l'ancien menu ne s'ouvrent jamais pendant le jeu
+  if (playing && e.target.closest?.('button[data-hub]')) { // pas [data-hub] seul : #pd-ui porte aussi cet attribut
+    e.preventDefault(); e.stopImmediatePropagation();
+  }
+}, true);
 setInterval(() => {
-  const open = playing && screenOn() === 'start';
+  const scr = screenOn();
+  const open = playing && scr === 'start';
   if (open !== origMapOpen) setOrigMap(open);
   else if (open && performance.now() - lastTranslate > 1500) {
     translateMap(); lastTranslate = performance.now();
+  }
+  // garde-fou : si une page de l'ancien jeu s'ouvre quand même pendant le
+  // jeu (menu, garage, options…), on referme et on revient à la conduite
+  // au lieu de laisser tout redémarrer.
+  if (playing && scr && scr !== 'start' && uiState() === 'pause' && !root.querySelector('.screen.on')) {
+    mapGuardHits++; window.__PMD_MAP_GUARD = mapGuardHits;
+    click('#pd-ui [data-do="resume"]');
+    setOrigMap(false);
   }
 }, 300);
 addEventListener('keydown', e => {
@@ -561,33 +588,203 @@ addEventListener('keydown', e => {
   }
 }, true);
 
-// ----- ses phares BMW Drive (touche L) : deux faisceaux, portée 45 m -----
-let lightsOn = true, headSpots = [], headGlow = [];
+// ----- ses vrais phares BMW Drive (touche L) -----
+// Comme dans son jeu : les optiques EXISTANTES du modèle s'allument
+// (identifiées par nom + position + couleur, matériau cloné pour ne jamais
+// teinter la carrosserie, rien ajouté sur la voiture), deux faisceaux
+// SpotLight portée 45 m sans cône ni halo visible, feux arrière rouges
+// doux et stop rouge franc dès qu'on freine, clignotants orange.
+// Avant = +Z dans le rig Palerme (avant = +X dans BMW Drive).
+let lightsOn = true, headSpots = [], headGlow = [], tailGlow = [];
+let lensMats = { head: [], tail: [] }; // {mt, side:-1|1}
+let lensModel = null, lensTries = 0, brakeGlow = 0;
+let indicator = 0, hazardsOn = false, blinkT = 0, blinkOn = false;
+function splitMergedLights(group, rig, dim) {
+  // optiques avant+arrière fusionnées en un mesh qui traverse la voiture :
+  // on sépare ses triangles existants arrière/milieu/avant, sans rien ajouter
+  rig.root.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(rig.root.matrixWorld).invert();
+  const todo = [];
+  group.traverse(o => {
+    if (!o.isMesh || !o.visible || Array.isArray(o.material) || !o.material) return;
+    const name = ((o.name || '') + ' ' + (o.material.name || '')).toLowerCase();
+    const mc = o.material.color, paleMat = mc && Math.min(mc.r, mc.g, mc.b) > 0.42;
+    if (!/light|lamp|lens|led/.test(name) && !paleMat) return;
+    o.geometry.computeBoundingBox();
+    const box = o.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    if (size.z > dim.length * 0.75 && size.y < 0.95 && size.x < dim.width * 1.25) todo.push({ o, bySide: false });
+    else if (size.x > 0.9 && size.y < 0.5 && Math.abs(center.z) > dim.length * 0.3) todo.push({ o, bySide: true });
+  });
+  for (const { o, bySide } of todo) {
+    const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry;
+    const pos = geo.attributes.position;
+    const mat4 = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+    const v = new THREE.Vector3(), buckets = [[], [], []], widths = [0, 0, 0];
+    for (let t = 0; t < pos.count; t += 3) {
+      v.set(0, 0, 0);
+      for (let k = 0; k < 3; k++) v.add(new THREE.Vector3().fromBufferAttribute(pos, t + k));
+      v.multiplyScalar(1 / 3).applyMatrix4(mat4);
+      const b = bySide ? (v.x < 0 ? 0 : 2) : v.z < -dim.length * 0.34 ? 0 : v.z > dim.length * 0.34 ? 2 : 1;
+      buckets[b].push(t); widths[b] = Math.max(widths[b], bySide ? Math.abs(v.z) * 2 : Math.abs(v.x) * 2);
+    }
+    if (buckets[0].length < 20 || buckets[2].length < 20 || (!bySide && (widths[0] < 0.45 || widths[2] < 0.45))) continue;
+    const suffix = [' rearlight-split', ' midlight-split', ' headlight-split'];
+    buckets.forEach((tris, b) => {
+      if (!tris.length) return;
+      const g2 = new THREE.BufferGeometry();
+      for (const attrName in geo.attributes) {
+        const attr = geo.attributes[attrName], arr = new attr.array.constructor(tris.length * 3 * attr.itemSize);
+        tris.forEach((tri, ti) => {
+          for (let j = 0; j < 3; j++) for (let c = 0; c < attr.itemSize; c++)
+            arr[(ti * 3 + j) * attr.itemSize + c] = attr.array[(tri + j) * attr.itemSize + c];
+        });
+        g2.setAttribute(attrName, new THREE.BufferAttribute(arr, attr.itemSize, attr.normalized));
+      }
+      const mesh = new THREE.Mesh(g2, o.material);
+      mesh.name = (o.name || 'lights') + suffix[b];
+      mesh.position.copy(o.position); mesh.quaternion.copy(o.quaternion); mesh.scale.copy(o.scale);
+      mesh.castShadow = o.castShadow;
+      o.parent.add(mesh);
+    });
+    o.visible = false;
+  }
+}
+function identifyLenses() {
+  const rig = window.__PMD?.vehicle?.rig;
+  if (!rig?.root || !bmwGroup || lensModel === bmwGroup) return;
+  lensModel = bmwGroup;
+  lensMats = { head: [], tail: [] };
+  const dim = DIMS[selected] || DIMS.m4c;
+  splitMergedLights(bmwGroup, rig, dim);
+  rig.root.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(rig.root.matrixWorld).invert();
+  const clones = new Map(); const dbg = []; window.__PMD_LENS_DEBUG = dbg;
+  const exclude = /tire|tyre|wheel|rim|hub|disc|caliper|arch|fender|bumper|diffuser|exhaust|grille|kidney|mirror|windshield|body|paint|door|hood|bonnet|boot|trunk|tailgate|roof|seat|interior|steering|plate|spoiler|skirt|trim|chrome|badge|logo|emblem|sensor|camera|radar/;
+  bmwGroup.traverse(o => {
+    if (!o.isMesh || !o.visible || !o.geometry) return;
+    o.geometry.computeBoundingBox();
+    if (!o.geometry.boundingBox) return;
+    const box = o.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+    const size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
+    if (size.z > 1.25 || size.y > 0.65 || size.x > dim.width * 1.18) return;
+    if (center.y < 0.26 || center.y > 1.45) return;
+    const isArray = Array.isArray(o.material), list = isArray ? o.material : [o.material];
+    let changed = false;
+    const next = list.map(mt => {
+      if (!mt || !mt.isMeshStandardMaterial) return mt;
+      const name = ((o.name || '') + ' ' + (mt.name || '')).toLowerCase();
+      const explicitTail = /taillight|tail.?light|rear.?light|brake.?light|stop.?light|back.?light|running_rear|red.?light|rearlight|feu.?arri/.test(name);
+      const explicitHead = /headlight|head.?light|drl|front.?light|phare|projector/.test(name);
+      const generic = /(light|lamp|lens|signal|indicator)s?([^a-z]|$)|(^|[^a-z])led([^a-z]|$)/.test(name);
+      const c = mt.color || new THREE.Color(0xffffff), e = mt.emissive || new THREE.Color(0x000000);
+      const redScore = Math.max(c.r - Math.max(c.g, c.b), e.r - Math.max(e.g, e.b));
+      if (exclude.test(name) && !explicitTail && !explicitHead) return mt;
+      if (/glass|window/.test(name) && !explicitTail && !explicitHead && !generic && redScore < 0.25) return mt;
+      const pale = Math.min(c.r, c.g, c.b) > 0.42 && c.b >= c.r * 0.72;
+      const atRear = center.z < -dim.length * 0.34 || (explicitTail && center.z < -dim.length * 0.20);
+      const atFront = center.z > dim.length * 0.34;
+      const small = size.y < 0.48 && size.z < 0.85;
+      let kind = null;
+      if (atRear && (explicitTail || generic || (small && (redScore > 0.16 || pale)))) kind = 'tail';
+      else if (atFront && (explicitHead || generic || (small && pale))) kind = 'head';
+      dbg.push({ name, center: [center.x, center.y, center.z].map(v => +v.toFixed(2)), size: [size.x, size.y, size.z].map(v => +v.toFixed(2)), kind });
+      if (!kind) return mt;
+      const side = center.x >= 0 ? 1 : -1;
+      const key = kind + side;
+      if (!clones.has(mt)) clones.set(mt, {});
+      const per = clones.get(mt);
+      if (!per[key]) {
+        const clone = mt.clone();
+        clone.roughness = Math.min(clone.roughness || 0.4, 0.35);
+        clone.envMapIntensity = 0.35;
+        if (clone.emissive) clone.emissive.setHex(kind === 'tail' ? 0xd80f22 : 0xdcecff);
+        clone.emissiveIntensity = kind === 'tail' ? 0.30 : 0.35;
+        per[key] = clone;
+        lensMats[kind].push({ mt: clone, side });
+      }
+      changed = true;
+      return per[key];
+    });
+    if (changed) o.material = isArray ? next : next[0];
+  });
+  window.__PMD_LENS = { head: lensMats.head.length, tail: lensMats.tail.length };
+  if ((!lensMats.head.length || !lensMats.tail.length) && ++lensTries < 8) lensModel = null; // réessaie : le modèle n'était peut-être pas encore posé
+  if (lensMats.head.length) { for (const g of headGlow) g.parent?.remove(g); headGlow = []; }
+  if (lensMats.tail.length) { for (const g of tailGlow) g.parent?.remove(g); tailGlow = []; }
+  applyLights();
+}
+setInterval(() => { try { identifyLenses(); } catch (e) { window.__PMD_LENS_ERR = String(e.stack || e); lensModel = null; } }, 900);
 function buildHeadlights(rig) {
   for (const s of headSpots) { s.parent?.remove(s); s.target.parent?.remove(s.target); }
-  for (const g of headGlow) g.parent?.remove(g);
-  headSpots = []; headGlow = [];
+  for (const g of [...headGlow, ...tailGlow]) g.parent?.remove(g);
+  headSpots = []; headGlow = []; tailGlow = [];
   const dim = DIMS[selected] || DIMS.m4c, front = dim.length / 2 - 0.05;
   for (const side of [-1, 1]) {
     const spot = new THREE.SpotLight(0xd8ecff, 0, 45, 0.46, 0.65, 1.0);
-    spot.position.set(side * 0.62, 0.68, front);
-    spot.target.position.set(side * 0.85, 0, front + 30);
+    spot.position.set(side * (dim.width / 2 - 0.38), 0.75, front);
+    spot.target.position.set(side * (dim.width / 2 - 0.38) * 1.15, -0.4, front + 24);
     rig.root.add(spot, spot.target); headSpots.push(spot);
+  }
+  // halo seulement en secours si aucune optique du modèle n'est identifiable
+  if (!lensMats.head.length) for (const side of [-1, 1]) {
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xcfe6ff, transparent: true, opacity: 0.38,
       blending: THREE.AdditiveBlending, depthWrite: false }));
     glow.position.set(side * 0.62, 0.68, front + 0.06); glow.scale.setScalar(0.38);
     rig.root.add(glow); headGlow.push(glow);
   }
+  if (!lensMats.tail.length) for (const side of [-1, 1]) {
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xff2038, transparent: true, opacity: 0.3,
+      blending: THREE.AdditiveBlending, depthWrite: false }));
+    glow.position.set(side * 0.62, 0.72, -front - 0.06); glow.scale.setScalar(0.34);
+    rig.root.add(glow); tailGlow.push(glow);
+  }
   applyLights();
 }
 function applyLights() {
-  for (const s of headSpots) s.intensity = lightsOn ? 520 : 0;
+  for (const s of headSpots) s.intensity = lightsOn ? 650 : 0;
   for (const g of headGlow) g.visible = lightsOn;
+  for (const { mt } of lensMats.head) if (mt.emissive) { mt.emissive.setHex(0xdcecff); mt.emissiveIntensity = lightsOn ? 1.65 : 0.28; }
+  applyBrakeLights(brakeGlow > 0.5, 1);
+}
+function applyBrakeLights(braking, dt) {
+  brakeGlow += ((braking ? 1 : 0) - brakeGlow) * (1 - Math.exp(-dt * 18));
+  for (const { mt } of lensMats.tail) if (mt.emissive) {
+    mt.emissive.setHex(0xff0018);
+    mt.emissiveIntensity = (lightsOn ? 0.75 : 0.30) + brakeGlow * 2.4;
+  }
+  for (const g of tailGlow) { g.visible = lightsOn || brakeGlow > 0.05; g.material.opacity = 0.25 + brakeGlow * 0.65; }
+}
+function setIndicator(dir) {
+  indicator = indicator === dir ? 0 : dir;
+  if (indicator !== 0) hazardsOn = false;
+  blinkT = 0; blinkOn = indicator !== 0;
+  applyLights(); syncCmdPanel();
+}
+function toggleHazards() {
+  hazardsOn = !hazardsOn;
+  if (hazardsOn) indicator = 0;
+  blinkT = 0; blinkOn = hazardsOn;
+  applyLights(); syncCmdPanel();
+}
+function updateIndicators(dt) {
+  const active = indicator !== 0 || hazardsOn;
+  if (!active) return;
+  blinkT += dt;
+  const phase = blinkT % 0.85 < 0.45;
+  if (phase !== blinkOn) { blinkOn = phase; applyLights(); syncCmdPanel(); }
+  if (!blinkOn) return;
+  for (const kind of ['head', 'tail']) for (const { mt, side } of lensMats[kind]) {
+    if (hazardsOn || side === indicator) {
+      if (mt.emissive) { mt.emissive.setHex(0xff8a1e); mt.emissiveIntensity = 2.4; }
+    }
+  }
 }
 addEventListener('keydown', e => {
   if (e.code === 'KeyL' && !e.repeat && playing) {
     e.preventDefault(); e.stopImmediatePropagation();
-    lightsOn = !lightsOn; applyLights();
+    lightsOn = !lightsOn; applyLights(); syncCmdPanel();
     setStatus(lightsOn ? 'Phares allumés' : 'Phares éteints');
   }
 }, true);
@@ -790,6 +987,9 @@ let smokeAcc = 0, lastSmokeT = performance.now();
   for (const sp of smokePool) if (!sp.parent) P.scene.add(sp);
   const car = P.car, st = car._bmw;
   bmwSoundUpdate(selected, car, playing);
+  // stop dès la pédale (clavier, tactile ou frein à main), même à l'arrêt
+  applyBrakeLights(playing && !P.onFoot && ((st?.brakeSmooth || 0) > 0.05 || car.hb), dt);
+  updateIndicators(dt);
   // roues : angles et braquages calculés par sa physique
   if (st?.wheelAngles) for (const w of wheelPivots) {
     w.pivot.rotation.y = w.front ? -(st.wheelSteers?.[w.corner] || 0) : 0;
@@ -913,3 +1113,82 @@ function closeBigMap() {
   setOrigMap(false); // retour jeu immédiat, sans attendre l'intervalle de surveillance
 }
 mapCloseBtn.addEventListener('pointerup', e => { e.preventDefault(); e.stopPropagation(); closeBigMap(); });
+
+// ----- panneau de commande (demandé le 2027-01-02) -----
+// Bouton « Commandes » en jeu : un appui ouvre, rappuyer ferme.
+// Clignotants, warnings, phares, klaxon, caméra, carte, respawn, sortir.
+const cmdBtn = document.createElement('button');
+cmdBtn.id = 'pmd-cmdbtn'; cmdBtn.type = 'button'; cmdBtn.textContent = 'Commandes';
+cmdBtn.setAttribute('aria-label', 'Ouvrir le panneau de commande');
+cmdBtn.setAttribute('aria-expanded', 'false');
+const cmdPanel = document.createElement('div');
+cmdPanel.id = 'pmd-cmdpanel';
+cmdPanel.innerHTML = `
+<div class="cmd-title">Commandes</div>
+<div class="cmd-grid">
+<button type="button" data-cmd="indL" aria-pressed="false">◀ Cligno gauche</button>
+<button type="button" data-cmd="indR" aria-pressed="false">Cligno droit ▶</button>
+<button type="button" data-cmd="haz" aria-pressed="false">⚠ Warnings</button>
+<button type="button" data-cmd="lights" aria-pressed="true">Phares</button>
+<button type="button" data-cmd="horn">Klaxon</button>
+<button type="button" data-cmd="cam">Vue caméra</button>
+<button type="button" data-cmd="map">Grande carte</button>
+<button type="button" data-cmd="respawn">Respawn</button>
+<button type="button" data-cmd="foot">Sortir / Rentrer</button>
+</div>`;
+const cmdStyle = document.createElement('style');
+cmdStyle.textContent = `#pmd-cmdbtn{position:absolute;top:calc(14px + clamp(92px,16vh,124px) + 108px);right:14px;pointer-events:auto;
+ min-width:52px;height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.45);
+ background:rgba(5,9,15,.78);color:#fff;font:700 15px 'Barlow',system-ui,sans-serif;cursor:pointer;z-index:5}
+#pmd-cmdbtn[aria-expanded="true"]{background:var(--bmw);border-color:var(--bmw)}
+#pmd-cmdpanel{display:none;position:absolute;top:calc(14px + clamp(92px,16vh,124px) + 160px);right:14px;z-index:6;
+ width:min(300px,86vw);pointer-events:auto;background:rgba(5,9,15,.92);border:1px solid rgba(143,195,242,.45);
+ border-radius:18px;padding:14px;box-shadow:0 18px 50px rgba(0,0,0,.6);backdrop-filter:blur(10px)}
+#pmd-cmdpanel.on{display:block}
+#pmd-cmdpanel .cmd-title{font:700 17px 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;
+ color:var(--bmw-light);margin-bottom:10px}
+#pmd-cmdpanel .cmd-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#pmd-cmdpanel button{min-height:48px;padding:8px 6px;border-radius:12px;border:1px solid rgba(255,255,255,.35);
+ background:rgba(255,255,255,.08);color:#fff;font:700 14px 'Barlow',system-ui,sans-serif;cursor:pointer}
+#pmd-cmdpanel button[aria-pressed="true"]{background:var(--bmw);border-color:var(--bmw-light)}
+#pmd-cmdpanel button[data-cmd="haz"][aria-pressed="true"]{background:#b45309;border-color:#f59e0b}
+html.pmd-phone #pmd-cmdbtn{top:64px;right:auto;left:132px}
+html.pmd-phone #pmd-cmdpanel{top:116px;right:auto;left:14px;width:min(440px,60vw);padding:10px 12px}
+html.pmd-phone #pmd-cmdpanel .cmd-grid{grid-template-columns:1fr 1fr 1fr;gap:7px}
+html.pmd-phone #pmd-cmdpanel button{min-height:46px;font-size:13px;padding:6px 4px}`;
+document.head.append(cmdStyle);
+hud.append(cmdBtn, cmdPanel);
+let cmdOpen = false;
+function syncCmdPanel() {
+  const set = (name, on) => cmdPanel.querySelector(`[data-cmd="${name}"]`)?.setAttribute('aria-pressed', String(!!on));
+  set('indL', indicator === -1); set('indR', indicator === 1);
+  set('haz', hazardsOn); set('lights', lightsOn);
+}
+function toggleCmdPanel(force) {
+  cmdOpen = force !== undefined ? force : !cmdOpen;
+  cmdPanel.classList.toggle('on', cmdOpen);
+  cmdBtn.setAttribute('aria-expanded', String(cmdOpen));
+  if (cmdOpen) syncCmdPanel();
+}
+cmdBtn.addEventListener('pointerup', e => { e.preventDefault(); e.stopPropagation(); toggleCmdPanel(); });
+cmdPanel.addEventListener('pointerup', e => {
+  const b = e.target.closest?.('[data-cmd]'); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const cmd = b.dataset.cmd;
+  if (cmd === 'indL') setIndicator(-1);
+  else if (cmd === 'indR') setIndicator(1);
+  else if (cmd === 'haz') toggleHazards();
+  else if (cmd === 'lights') { lightsOn = !lightsOn; applyLights(); }
+  else if (cmd === 'horn') { bmwSoundStart(selected); bmwHorn(); }
+  else if (cmd === 'cam') cycleView();
+  else if (cmd === 'map') { toggleCmdPanel(false); openBigMap(); }
+  else if (cmd === 'respawn' && window.__PMD?.car) {
+    const c = window.__PMD.car;
+    window.__PMD.vehicle.placeAt(c.x, c.z);
+    if (c._bmw) c._bmw = null;
+  }
+  else if (cmd === 'foot') dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyF', key: 'f' }));
+  syncCmdPanel();
+});
+syncCmdPanel();
+window.__PMD_CMD = { toggle: toggleCmdPanel, get open() { return cmdOpen; } };

@@ -88,9 +88,23 @@
 } }
 </script>
 <script>
+// Service worker : il décode les binaires .b64 du dépôt. Le rechargement
+// après première installation n'a lieu qu'au démarrage, une seule fois par
+// onglet, jamais en pleine partie. On note la cause pour distinguer un
+// rechargement voulu d'une page tuée par la mémoire du téléphone.
+try {
+  var boots = +(localStorage.getItem('pmd-boots') || 0) + 1;
+  localStorage.setItem('pmd-boots', String(boots));
+  window.__PMD_BOOT = { n: boots, reloadInTab: !!sessionStorage.getItem('pmd-booted'),
+    lastReason: localStorage.getItem('pmd-reload-reason') || null };
+  sessionStorage.setItem('pmd-booted', '1');
+} catch (e) {}
 if ('serviceWorker' in navigator && !navigator.serviceWorker.controller && !sessionStorage.getItem('pmd-sw')) {
   sessionStorage.setItem('pmd-sw','1');
-  navigator.serviceWorker.register('sw.js').then(()=>location.reload()).catch(()=>{});
+  navigator.serviceWorker.register('sw.js').then(() => {
+    try { localStorage.setItem('pmd-reload-reason', 'service-worker-install'); } catch (e) {}
+    location.reload();
+  }).catch(()=>{});
 } else if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(()=>{}); }
 </script>
 <script type="module" src="src/main.js"></script>
