@@ -8,9 +8,9 @@ let el = null, was = '', tip = null;
 
 const css = document.createElement('style');
 css.textContent = `.pd-padtext { position: fixed; z-index: 710; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 14px; box-sizing: border-box; max-width: calc(100vw - 24px); padding: 9px 16px; border-radius: 8px;
-  background: #170d12; box-shadow: inset 0 0 0 1px rgba(255,249,246,.2); color: #fff9f6; font: 700 15px/1.2 var(--pd-cond, system-ui, sans-serif); white-space: nowrap; pointer-events: none; }
+  background: #170d12; box-shadow: inset 0 0 0 1px rgba(255,249,246,.2); color: #ffffff; font: 700 15px/1.2 var(--pd-cond, system-ui, sans-serif); white-space: nowrap; pointer-events: none; }
 .pd-padtext span { display: inline-flex; align-items: center; gap: .35em; }
-.pd-padtext b { color: #f48fbc; }
+.pd-padtext b { color: #6db3ec; }
 .pd-padtext[hidden] { display: none; }`;
 document.head.appendChild(css);
 

@@ -109,7 +109,7 @@ TYPES.carab = { ...TYPES.polizia, model: 'carab', cols: [['#1f2f5c', 1]] };
 TYPES.apePol = { model: 'apePol', L: 3.2, W: 1.4, mass: 0.9, circ: [[0.8, 0.78], [-0.7, 0.78]], vf: 0.75, a: 1.8, rmin: 3.6, vcap: 12, ped: true, copV: 12, cols: [['#e3ebf3', 1]] };
 // Lookouts and the team bus (src/traffic/gags.js)
 TYPES.monopattino = { model: 'monopattino', L: 1.2, W: 0.55, mass: 0.2, circ: [[0.3, 0.4], [-0.2, 0.4]], vf: 1.15, a: 3.0, T: 0.7, s0: 1.0, rmin: 2.2, scooter: true, ped: true, hy: 1.95,
-  cols: [['#c23b3b', 2], ['#2f6f9a', 2], ['#2a2a2c', 2], ['#d8c36a', 1], ['#5a7a4a', 1], ['#e8559a', 1]] };
+  cols: [['#c23b3b', 2], ['#2f6f9a', 2], ['#2a2a2c', 2], ['#d8c36a', 1], ['#5a7a4a', 1], ['#1c69d4', 1]] };
 TYPES.tourCoach = { ...TYPES.bus, model:'tourCoach', transit:false, minW:6.5, cols:[['#fffef2',4],['#bdcfdf',2],['#ded1ae',1]] };
 TYPES.teamBus = { ...TYPES.bus, model: 'teamBus', cols: [['#3c3c40', 1]] };   // the team's coach, matt black
 TYPES.arrotino = { ...TYPES.apeCrate, cols: [['#c2362c', 1]], vcap: 7 };   // l'arrotino, the knife-grinder (src/traffic/arrotini.js, his loudspeaker is src/audio/city-audio.js): an Ape that goes round a loop of its own

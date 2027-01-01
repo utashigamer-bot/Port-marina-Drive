@@ -89,7 +89,7 @@ export const defaultLivery = type => (LIVERIES[type] || LIVERIES.calessino)[0].i
 export const PALETTE = [
   P('rosso', 'Rosso', 'Red', '#c42f2a'), P('arancio', 'Arancio', 'Orange', '#ee7a1e'), P('giallo', 'Giallo', 'Yellow', '#f2d020'), P('lime', 'Lime', 'Lime', '#9ad12e'),
   P('verde', 'Verde', 'Green', '#2f7a52'), P('turchese', 'Turchese', 'Teal', '#17a398'), P('azzurro', 'Azzurro', 'Sky blue', '#3aa0e0'), P('blu', 'Blu', 'Blue', '#1d4fd0'),
-  P('viola', 'Viola', 'Violet', '#7a3bc0'), P('fucsia', 'Fucsia', 'Fuchsia', '#e8559a'), P('rosa', 'Rosa', 'Pink', '#f08cb4'), P('bordeaux', 'Bordeaux', 'Burgundy', '#7a1830'),
+  P('viola', 'Viola', 'Violet', '#7a3bc0'), P('fucsia', 'Fucsia', 'Fuchsia', '#1c69d4'), P('rosa', 'Rosa', 'Pink', '#f08cb4'), P('bordeaux', 'Bordeaux', 'Burgundy', '#7a1830'),
   P('bianco', 'Bianco', 'White', '#f2f0ea'), P('grigio', 'Grigio', 'Grey', '#8e949b'), P('nero', 'Nero', 'Black', '#1b1b20'), P('oro', 'Oro', 'Gold', '#c9a23a'),
 ];
 const HEX = /^[0-9a-f]{6}$/;

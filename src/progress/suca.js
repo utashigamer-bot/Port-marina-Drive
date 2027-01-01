@@ -29,8 +29,8 @@ const VARIANTS = [
   { fill: '#c9202d', edge: null, crown: true },
   { fill: '#2459c6', edge: '#f2f0e6', ul: true },
   { fill: '#2459c6', edge: null },
-  { fill: '#e8559a', edge: '#16161a', crown: true },
-  { fill: '#e8559a', edge: null, ul: true },
+  { fill: '#1c69d4', edge: '#16161a', crown: true },
+  { fill: '#1c69d4', edge: null, ul: true },
 ];
 const bz = (a, b, c, d, n = 10) => {
   const o = [];
@@ -309,7 +309,7 @@ export function createSuca({ scene, mapMarkers, world = null, getVolume = () => 
   flecks.onBeforeRender = r => { r.getDrawingBufferSize(px); fu.uPx.value = px.y * .5; }; // point size in pixels from the world size
   scene.add(flecks);
   const PAL = VARIANTS.map(v => [new THREE.Color(v.fill), new THREE.Color(v.edge || v.fill)]);
-  const SPARK = ['#ffb347', '#e8559a', '#fff1c2'].map(c => new THREE.Color(c));
+  const SPARK = ['#ffb347', '#1c69d4', '#fff1c2'].map(c => new THREE.Color(c));
   let clock = 0, head = 0, fxEnd = 0;
   function emit(t) {
     const start = head;
@@ -403,10 +403,10 @@ export function createSuca({ scene, mapMarkers, world = null, getVolume = () => 
 .pd-suca-toast.on { display: block; opacity: 1; @starting-style { opacity: 0; } }
 .pd-suca-toast.bump { animation: pd-suca-bump .55s cubic-bezier(.2, 1.5, .4, 1); }
 .pd-suca-toast.bump b { animation: pd-suca-num .55s ease-out; transform-origin: 0 50%; }
-@keyframes pd-suca-bump { 0% { transform: scale(.9); } 28% { transform: scale(1.16); box-shadow: 0 0 22px rgba(232,85,154,.85); } 100% { transform: scale(1); box-shadow: 0 0 0 rgba(232,85,154,0); } }
+@keyframes pd-suca-bump { 0% { transform: scale(.9); } 28% { transform: scale(1.16); box-shadow: 0 0 22px rgba(28,105,212,.85); } 100% { transform: scale(1); box-shadow: 0 0 0 rgba(28,105,212,0); } }
 @keyframes pd-suca-num { 0% { transform: scale(1); } 25% { transform: scale(1.4); color: #ffb347; } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .pd-suca-toast.bump, .pd-suca-toast.bump b { animation: none; } }
-.pd-suca-toast small { display: block; font: 800 9.5px/1 system-ui, -apple-system, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #e8559a; margin-bottom: 3px; }
+.pd-suca-toast small { display: block; font: 800 9.5px/1 system-ui, -apple-system, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #1c69d4; margin-bottom: 3px; }
 .pd-suca-toast b { display: block; font-weight: 800; font-size: 15px; letter-spacing: .04em; }
 @media (max-height: 460px) { .pd-suca-toast { font-size: 11px; padding: 4px 10px 5px 9px; } .pd-suca-toast b { font-size: 13px; } }
 `;

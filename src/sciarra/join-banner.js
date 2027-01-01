@@ -2,18 +2,18 @@
 const FIST = '<path d="M6.5 12V8.5a1.5 1.5 0 0 1 3 0V11M9.5 10.5V7a1.5 1.5 0 0 1 3 0v3.5M12.5 10.5V7.5a1.5 1.5 0 0 1 3 0v3.5M15.5 11V9.5a1.5 1.5 0 0 1 3 0V14c0 3.5-2.6 6-6 6s-6-2-6-5.2V12.5a1.5 1.5 0 0 0-2.5-1"/>';
 const CSS = `
 #pd-join { position: fixed; left: 50%; top: 17%; z-index: 60; transform: translate(-50%, -30px) scale(.92); opacity: 0; pointer-events: none; display: flex; align-items: center; gap: 14px;
-  padding: 10px 20px 10px 12px; border-radius: 22px; background: rgba(13,7,10,.9); border: 2px solid #e8559a; box-shadow: 0 6px 26px rgba(0,0,0,.5), 0 0 0 4px rgba(232,85,154,.18); color: #fff;
+  padding: 10px 20px 10px 12px; border-radius: 22px; background: rgba(13,7,10,.9); border: 2px solid #1c69d4; box-shadow: 0 6px 26px rgba(0,0,0,.5), 0 0 0 4px rgba(28,105,212,.18); color: #fff;
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; max-width: min(92vw, 520px); box-sizing: border-box; transition: transform .45s cubic-bezier(.3, 1.5, .45, 1), opacity .2s; }
 #pd-join.on { transform: translate(-50%, 0); opacity: 1; }
 html.pd-paused #pd-join { visibility: hidden; }
-#pd-join .jb-fist { position: relative; flex: none; width: 52px; height: 52px; border-radius: 50%; background: #e8559a; color: #0d0709; display: flex; align-items: center; justify-content: center; }
+#pd-join .jb-fist { position: relative; flex: none; width: 52px; height: 52px; border-radius: 50%; background: #1c69d4; color: #0d0709; display: flex; align-items: center; justify-content: center; }
 #pd-join .jb-fist svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; animation: pd-jbshake .7s ease-in-out infinite; transform-origin: 50% 60%; }
-#pd-join .jb-fist::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid #e8559a; animation: pd-jbring 1.1s ease-out infinite; }
+#pd-join .jb-fist::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid #1c69d4; animation: pd-jbring 1.1s ease-out infinite; }
 #pd-join .jb-arrow { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
 #pd-join .jb-arrow i { position: absolute; left: -12px; top: -46px; width: 24px; height: 24px; background: #fff; clip-path: polygon(50% 0, 100% 100%, 50% 72%, 0 100%); filter: drop-shadow(0 0 2px #0d0709); }
 #pd-join .jb-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 #pd-join .jb-q { font-size: 20px; font-weight: 800; letter-spacing: .01em; line-height: 1.15; }
-#pd-join .jb-s { font-size: 15px; font-weight: 600; color: #f5a9c9; line-height: 1.2; display: flex; align-items: center; gap: .5em; flex-wrap: wrap; }
+#pd-join .jb-s { font-size: 15px; font-weight: 600; color: #8fc3f2; line-height: 1.2; display: flex; align-items: center; gap: .5em; flex-wrap: wrap; }
 #pd-join kbd { display: inline-block; min-width: 1.5em; padding: 1px 7px; border-radius: 7px; background: #fff; color: #0d0709; font: 800 15px/1.4 system-ui, sans-serif; text-align: center; box-shadow: 0 2px 0 #b8b2b5; }
 #pd-join .jb-d { margin-left: auto; padding-left: 8px; font-size: 22px; font-weight: 800; color: #fff; white-space: nowrap; }
 #pd-join.near .jb-arrow { display: none; }

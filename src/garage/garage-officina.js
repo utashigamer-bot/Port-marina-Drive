@@ -128,7 +128,7 @@ function streetTex(day) {   // the lane outside, seen through the door: the buil
     }
     g.fillStyle = '#4a4a4e'; g.fillRect(0, 118, w, 4); g.strokeStyle = '#2a2a2c'; g.lineWidth = 2; g.beginPath(); g.moveTo(10, 122); g.lineTo(w - 10, 122); g.stroke();
     g.strokeStyle = '#555'; g.lineWidth = 1; g.beginPath(); g.moveTo(40, 70); g.quadraticCurveTo(250, 100, 470, 66); g.stroke();   // washing line
-    ['#d83c3c', '#f2f2f2', '#2b6fc8', '#f2c200', '#e8559a', '#f2f2f2'].forEach((c, i) => { const x = 90 + i * 62, y = 78 + Math.sin(i / 5 * Math.PI) * 18; g.fillStyle = c; g.fillRect(x, y, 14, 24 + (i % 2) * 8); });
+    ['#d83c3c', '#f2f2f2', '#2b6fc8', '#f2c200', '#1c69d4', '#f2f2f2'].forEach((c, i) => { const x = 90 + i * 62, y = 78 + Math.sin(i / 5 * Math.PI) * 18; g.fillStyle = c; g.fillRect(x, y, 14, 24 + (i % 2) * 8); });
     g.fillStyle = day ? '#a89c88' : '#3a3630'; g.fillRect(0, h - 34, w, 34);   // the stone plinth of the building opposite
     g.fillStyle = day ? '#3a2e24' : '#17120e'; g.fillRect(150, h - 120, 70, 86); g.fillRect(330, h - 120, 70, 86);   // two doorways
     g.strokeStyle = 'rgba(30,26,22,0.4)'; g.lineWidth = 2; for (let y = h - 34; y < h; y += 17) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
@@ -172,7 +172,7 @@ function decorAtlas() {
       const sk = g.createLinearGradient(0, 0, 0, 64); sk.addColorStop(0, '#59a8e0'); sk.addColorStop(1, '#bfe4f2'); g.fillStyle = sk; g.fillRect(6, 6, cw - 12, 64);
       g.fillStyle = '#7d8a6a'; g.beginPath(); g.moveTo(6, 52); g.lineTo(34, 24); g.lineTo(66, 18); g.lineTo(94, 38); g.lineTo(cw - 6, 50); g.lineTo(cw - 6, 70); g.lineTo(6, 70); g.fill();   // Monte Pellegrino
       g.fillStyle = '#2d78c0'; g.fillRect(6, 52, cw - 12, 18); g.fillStyle = '#f7d36a'; g.beginPath(); g.arc(100, 22, 8, 0, TAU); g.fill();
-      g.fillStyle = '#e8559a'; g.fillRect(40, 56, 20, 8); g.fillStyle = '#17131a'; g.fillRect(44, 62, 4, 4); g.fillRect(54, 62, 4, 4);   // a tiny vespa on the beach road
+      g.fillStyle = '#1c69d4'; g.fillRect(40, 56, 20, 8); g.fillStyle = '#17131a'; g.fillRect(44, 62, 4, 4); g.fillRect(54, 62, 4, 4);   // a tiny vespa on the beach road
       g.fillStyle = '#b3261e'; g.fillRect(0, 74, cw, 20); g.fillStyle = '#f6efe0'; g.font = `700 16px ${FONT}`; g.textAlign = 'center'; g.fillText('AGOSTO', cw / 2, 90);
       g.fillStyle = '#2a2420'; g.font = `600 10px ${FONT}`;
       for (let d = 0; d < 31; d++) { const c = (d + 3) % 7, r = Math.floor((d + 3) / 7), px = 10 + c * 15, py = 108 + r * 14; g.fillText(String(d + 1), px + 6, py); if (d < 13 || d === 20) { g.strokeStyle = 'rgba(180,30,24,0.85)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(px, py - 9); g.lineTo(px + 12, py + 2); g.stroke(); } }
@@ -476,7 +476,7 @@ function buildProps(P, day) {
   // a shelf under the saint, with the votive candle, plastic flowers and a lucky horn
   P.box(WOOD, 1.5, 1.28, Z0 + 0.14, 0.62, 0.04, 0.26); P.box(STEEL, 1.28, 1.2, Z0 + 0.1, 0.03, 0.12, 0.14); P.box(STEEL, 1.72, 1.2, Z0 + 0.1, 0.03, 0.12, 0.14);
   P.cyl('#b01818', 1.5, 1.34, Z0 + 0.12, 0.04, 0.034, 0.09, 8);
-  for (const [dx, c] of [[-0.2, '#e8559a'], [-0.14, '#f2c200'], [-0.26, '#f2f2f2']]) { P.cyl('#2f7a52', 1.5 + dx, 1.4, Z0 + 0.12, 0.004, 0.004, 0.2, 4); P.sph(c, 1.5 + dx, 1.52, Z0 + 0.12, 0.03, 6); }
+  for (const [dx, c] of [[-0.2, '#1c69d4'], [-0.14, '#f2c200'], [-0.26, '#f2f2f2']]) { P.cyl('#2f7a52', 1.5 + dx, 1.4, Z0 + 0.12, 0.004, 0.004, 0.2, 4); P.sph(c, 1.5 + dx, 1.52, Z0 + 0.12, 0.03, 6); }
   P.cyl('#d84a3a', 1.76, 1.33, Z0 + 0.12, 0.018, 0.03, 0.08, 6, true, { rz: 0.4 });
   // roof beams
   for (const z of [-3.2, 0.8, 4.8]) P.box('#5e4c38', 0, H - 0.18, z, X1 - X0, 0.36, 0.3);

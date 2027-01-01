@@ -263,7 +263,7 @@ export function startRec(E) {
   const panel = mk('div', `position:fixed;z-index:2147483001;display:none;width:min(250px,60vw);box-sizing:border-box;padding:8px;border-radius:8px;background:rgba(11,7,9,.94);color:#f3ece6;font:500 11px/1.35 ${MONO};touch-action:manipulation`);
   const info1 = mk('div', 'white-space:pre-wrap;margin-bottom:7px');
   const bar = mk('div', 'display:grid;grid-template-columns:1fr 1fr;gap:5px');
-  const btn = (label, fn) => { const b = mk('button', `${FONT};color:#0b0709;background:#e8559a;border:0;border-radius:6px;padding:8px 6px;touch-action:manipulation`, label); b.addEventListener('click', e => { e.stopPropagation(); b.blur(); fn(b); }); bar.appendChild(b); return b; };   // (blur: a focused button would keep the keys the game listens for)
+  const btn = (label, fn) => { const b = mk('button', `${FONT};color:#05070a;background:#1c69d4;border:0;border-radius:6px;padding:8px 6px;touch-action:manipulation`, label); b.addEventListener('click', e => { e.stopPropagation(); b.blur(); fn(b); }); bar.appendChild(b); return b; };   // (blur: a focused button would keep the keys the game listens for)
   const flash = (b, label) => { const old = b.dataset.l || b.textContent; b.dataset.l = old; b.textContent = label; setTimeout(() => { b.textContent = old; }, 1500); };
   const copy = async (b, txt) => {
     if (!txt) return flash(b, T('niente', 'nothing'));

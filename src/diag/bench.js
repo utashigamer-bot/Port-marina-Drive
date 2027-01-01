@@ -154,10 +154,10 @@ export async function runBench(E) {
   function show(res, head) {
     shown = res; api.res = res;
     if (!panel) {
-      panel = mk('div', `position:fixed;inset:0;z-index:2147483001;background:#0b0709;color:#f3ece6;display:flex;flex-direction:column;padding:6px max(8px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));box-sizing:border-box;touch-action:manipulation`);
+      panel = mk('div', `position:fixed;inset:0;z-index:2147483001;background:#05070a;color:#f3ece6;display:flex;flex-direction:column;padding:6px max(8px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));box-sizing:border-box;touch-action:manipulation`);
       const box = mk('div', 'flex:1;min-height:0;overflow:hidden'); pre = mk('pre', `margin:0;font:500 11px/1.22 ${MONO};white-space:pre;transform-origin:0 0;display:inline-block`); box.appendChild(pre);
       const bar = mk('div', 'display:flex;gap:6px;padding-top:4px;align-items:center');
-      const btn = (t, fn) => { const b = mk('button', `font:700 12px/1 ${MONO};color:#0b0709;background:#e8559a;border:0;border-radius:6px;padding:7px 9px`, t); b.addEventListener('click', fn); bar.appendChild(b); return b; };
+      const btn = (t, fn) => { const b = mk('button', `font:700 12px/1 ${MONO};color:#05070a;background:#1c69d4;border:0;border-radius:6px;padding:7px 9px`, t); b.addEventListener('click', fn); bar.appendChild(b); return b; };
       ['1 places', '2 limits', '3 costs', '4 rest'].forEach((t, i) => btn(t, () => page(i)));
       const cp = btn('Copy JSON', async () => {
         const txt = JSON.stringify(shown); let ok = false;

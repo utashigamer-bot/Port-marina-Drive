@@ -53,14 +53,14 @@ html.touch :is(#sp-vendor,#sp-bag,#spisa) kbd { display:none }
 }
 #spisa :is(header,footer,[data-row],button) { display:flex; align-items:center; gap:clamp(5px,1.2vw,14px) }
 #spisa header { padding-left:6px; flex:none }
-#spisa h2 { margin:0 auto 0 0; font:400 clamp(21px,calc(5.5 * var(--lh)),35px)/1.1 var(--pd-race); text-shadow:0 1px 16px #e8559a99; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+#spisa h2 { margin:0 auto 0 0; font:400 clamp(21px,calc(5.5 * var(--lh)),35px)/1.1 var(--pd-race); text-shadow:0 1px 16px #1c69d499; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
 #spisa strong { font-size:1.2em; color:var(--gold); white-space:nowrap }
 #spisa button { justify-content:center; font:inherit; border-radius:999px; min-height:42px; min-width:42px }
 #spisa [data-do=back] { background:none; font-size:1.65em; gap:.4em; padding:0 8px }
 #spisa [data-do=back] :is(kbd,.pdk) { font-size:.52em }
 #spisa .sp-note { margin:0 0 calc(var(--space)*.7) 6px; color:var(--gold); font-size:1em; font-weight:600 }
 #spisa .sp-list { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; scrollbar-color:var(--pd-pink) transparent; scrollbar-width:thin; padding:2px }
-#spisa .sp-tomap { margin:0 auto; padding:0 20px; background:#f48fbc; color:#140c11; font-weight:700; border-radius:6px }
+#spisa .sp-tomap { margin:0 auto; padding:0 20px; background:#6db3ec; color:#080b10; font-weight:700; border-radius:6px }
 #spisa .sp-empty { margin:14px auto; max-width:36ch; text-align:center; font:600 1em/1.4 var(--pd-sans) }
 #spisa [data-row] {
   background:#fff1; border-radius:12px; width:100%; text-align:left; padding:calc(var(--space)*.48) 9px;
@@ -71,7 +71,7 @@ html.touch :is(#sp-vendor,#sp-bag,#spisa) kbd { display:none }
 #spisa .sp-info { flex:auto; min-width:0 }
 #spisa b { font-size:1.14em }
 #spisa .sp-price { white-space:nowrap }
-#spisa small { display:block; font-size:.91em; color:#fff6fb; margin-top:2px }
+#spisa small { display:block; font-size:.91em; color:#f7fbff; margin-top:2px }
 #spisa small span { font-size:.88em; text-transform:uppercase; font-weight:700; color:var(--pd-amber); letter-spacing:.04em; margin-right:3px }
 #spisa output { min-width:1.25em; text-align:center; font-weight:700 }
 #spisa :is([data-do=more],[data-do=less]) { font:600 23px var(--pd-sans); background:#fff2 }
@@ -82,7 +82,7 @@ html.touch :is(#sp-vendor,#sp-bag,#spisa) kbd { display:none }
 #spisa footer [data-row] { width:auto; padding:6px 18px; border-radius:40px; font-weight:700; justify-content:center; text-align:center; flex:none; max-width:60% }
 #spisa footer [aria-disabled=true] { background:#48333e; color:#e9d6df }
 #spisa [data-do=pay] kbd { background:#100c0f33 }
-#spisa .sp-current { box-shadow:inset 0 0 0 2px var(--pd-hot); background-color:#e8559a29 }
+#spisa .sp-current { box-shadow:inset 0 0 0 2px var(--pd-hot); background-color:#1c69d429 }
 #spisa footer .sp-current { outline:2px solid white; outline-offset:1px }
 #spisa button:active { filter:brightness(1.3) }
 @media (hover:hover) {
@@ -180,7 +180,7 @@ html.pd-map-low #sp-life { left:var(--mini); right:calc(var(--mini)*.35) }
 #spisa[data-mode=quick] section > .sp-list { display:grid; place-items:center }
 #spisa[data-mode=quick] section > .sp-list:has(.sp-tomap) { align-content:center; gap:6px }
 #spisa nav { display:flex; justify-content:center; flex-wrap:wrap; gap:0 1vw }
-#spisa nav button { font-size:1em; background:none; border-radius:0; min-width:0; padding:0 .25em; color:#ffebf4 }
+#spisa nav button { font-size:1em; background:none; border-radius:0; min-width:0; padding:0 .25em; color:#eef5fc }
 #spisa nav [aria-pressed=true] { box-shadow:inset 0 -3px var(--pd-hot); color:var(--pd-hot) }
 #spisa nav [data-do=sort] { color:var(--gold) }
 /* Ventaglio. Measure the fan in the space left by the real hub and footer. */
@@ -224,7 +224,7 @@ html.pd-map-low #sp-life { left:var(--mini); right:calc(var(--mini)*.35) }
 #spisa .sp-window > button {
   position:absolute; z-index:2; top:38%; transform:translateY(-50%);
   width:44px; height:44px; background:#1f101ee8; color:white; font:28px/1 system-ui;
-  border:1px solid #ffe8f154; padding:0 0 .15em;
+  border:1px solid #e8f2fb54; padding:0 0 .15em;
 }
 #spisa .sp-window [data-do=prev] { left:var(--gutter) }
 #spisa .sp-window [data-do=next] { right:var(--gutter) }
@@ -238,12 +238,12 @@ html.pd-map-low #sp-life { left:var(--mini); right:calc(var(--mini)*.35) }
 #spisa .sp-choice b { font:clamp(20px,calc(22 * var(--hu,1px)),42px)/1.1 var(--pd-race) }
 #spisa [data-do=confirm] {
   color:var(--pd-ink); background:var(--pd-hot); font:clamp(21px,calc(22 * var(--hu,1px)),32px) var(--pd-race);
-  padding:.38em 1.35em; box-shadow:0 3px #ac416c;
+  padding:.38em 1.35em; box-shadow:0 3px #155a9e;
 }
 #spisa .sp-filled output { color:var(--gold) }
 #spisa .sp-filled .sp-price { color:var(--gold) }
 #spisa .sp-filled { background-color:#543049 }
-#spisa [data-do=pay]:not([aria-disabled=true]) { box-shadow:0 3px #ac416c }
+#spisa [data-do=pay]:not([aria-disabled=true]) { box-shadow:0 3px #155a9e }
 @media(max-height:400px) {
   #spisa nav button { min-height:36px }
 }

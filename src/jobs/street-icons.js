@@ -50,7 +50,7 @@ export function cameraLabel(name) {
   return tile(512, 80, g => {
     g.fillStyle = 'rgba(13,7,10,.88)'; g.beginPath(); g.roundRect(2, 6, 508, 68, 34); g.fill();
     g.strokeStyle = '#ffd4e444'; g.lineWidth = 2; g.stroke();
-    g.fillStyle = '#f5a9c9'; g.beginPath(); g.roundRect(22, 28, 29, 24, 5); g.fill();
+    g.fillStyle = '#8fc3f2'; g.beginPath(); g.roundRect(22, 28, 29, 24, 5); g.fill();
     g.beginPath(); g.moveTo(54, 35); g.lineTo(64, 28); g.lineTo(64, 52); g.lineTo(54, 45); g.fill();
     disc(g, 36, 40, 6, '#28131e');
     g.fillStyle = '#fff'; g.font = '700 42px "Barlow Condensed","Arial Narrow",system-ui,sans-serif';

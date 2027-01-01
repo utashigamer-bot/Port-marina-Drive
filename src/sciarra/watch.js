@@ -38,7 +38,7 @@ export function createWatch({ scene, pedestrians, floorY, shout, play, makeArena
     const cv = Object.assign(document.createElement('canvas'), { width: 64, height: 12 }), tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false })); sp.scale.set(0.95, 0.18, 1); sp.renderOrder = 6; sp.visible = false; scene.add(sp);
     let shown = -1;
-    return { sp, set(n) { if (n === shown) return; shown = n; const g = cv.getContext('2d'); g.clearRect(0, 0, 64, 12); g.fillStyle = '#120a0e'; g.fillRect(0, 0, 64, 12); for (let i = 0; i < 7; i++) { g.fillStyle = i < n ? '#e8559a' : '#3a2530'; g.fillRect(2 + i * 9, 2, 7, 8); } tex.needsUpdate = true; sp.visible = true; },
+    return { sp, set(n) { if (n === shown) return; shown = n; const g = cv.getContext('2d'); g.clearRect(0, 0, 64, 12); g.fillStyle = '#070a0f'; g.fillRect(0, 0, 64, 12); for (let i = 0; i < 7; i++) { g.fillStyle = i < n ? '#1c69d4' : '#3a2530'; g.fillRect(2 + i * 9, 2, 7, 8); } tex.needsUpdate = true; sp.visible = true; },
       at(x, y, z) { sp.position.set(x, y, z); }, drop() { scene.remove(sp); tex.dispose(); sp.material.dispose(); } };
   }
   function dropArena(ar) { scene.remove(ar.g); ar.g.traverse(o => { o.geometry?.dispose(); if (o.material) for (const m of [].concat(o.material)) m.dispose(); }); }

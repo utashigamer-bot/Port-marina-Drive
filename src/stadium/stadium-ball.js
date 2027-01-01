@@ -25,9 +25,9 @@ const CSS = `
 .st-card.on { display: block; } .st-card > * { display: inline-block; } .st-card b { font: 400 1.5em/1 'Racing Sans One','Barlow Condensed',Impact,sans-serif; letter-spacing: .04em; color: #ffcf4a; margin: 0 .5em 0 .25em; }
 .st-card .best { opacity: .72; }
 .st-gol { position: fixed; z-index: 64; left: 50%; top: 45%; pointer-events: none; display: none; text-align: center; text-transform: uppercase; transform: translate(-50%, -50%) skewX(-8deg);
-  font: 400 clamp(64px, 24vh, 190px)/1 'Racing Sans One','Barlow Condensed',Impact,sans-serif; color: #fff; -webkit-text-stroke: 3px #0b0709; paint-order: stroke fill; letter-spacing: .04em;
-  text-shadow: 0 0 30px #e8559a, 0 0 60px rgba(255,207,74,.8), 0 6px 10px rgba(0,0,0,.6); }
-.st-gol small { display: block; font: 700 clamp(14px, 4vh, 28px)/1.1 'Barlow Condensed','Arial Narrow',system-ui,sans-serif; letter-spacing: .24em; -webkit-text-stroke: 0; text-shadow: 0 0 14px #e8559a, 0 2px 4px rgba(0,0,0,.7); }
+  font: 400 clamp(64px, 24vh, 190px)/1 'Racing Sans One','Barlow Condensed',Impact,sans-serif; color: #fff; -webkit-text-stroke: 3px #05070a; paint-order: stroke fill; letter-spacing: .04em;
+  text-shadow: 0 0 30px #1c69d4, 0 0 60px rgba(255,207,74,.8), 0 6px 10px rgba(0,0,0,.6); }
+.st-gol small { display: block; font: 700 clamp(14px, 4vh, 28px)/1.1 'Barlow Condensed','Arial Narrow',system-ui,sans-serif; letter-spacing: .24em; -webkit-text-stroke: 0; text-shadow: 0 0 14px #1c69d4, 0 2px 4px rgba(0,0,0,.7); }
 .st-gol.on { display: block; animation: st-gol 2.6s ease-out forwards; }
 @keyframes st-gol { 0% { opacity: 0; transform: translate(-50%, -50%) scale(2.2) skewX(-8deg); } 12% { opacity: 1; transform: translate(-50%, -50%) scale(1) skewX(-8deg); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -62%) scale(1.08) skewX(-8deg); } }
 html.pd-title .st-gol { display: none !important; }

@@ -14,14 +14,14 @@ const CSS = `
 #ev-hud.on { display: block; }
 .ev-card { position: relative; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; padding: 5px 14px 9px; border-radius: 14px; background: var(--capsule, rgba(13,7,10,.8)); box-shadow: 0 2px 10px rgba(0,0,0,.3); }
 .ev-r1 { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
-.ev-lab { min-width: 0; font-weight: 600; font-size: 10px; letter-spacing: .16em; line-height: 1.2; color: #f5a9c9; }
+.ev-lab { min-width: 0; font-weight: 600; font-size: 10px; letter-spacing: .16em; line-height: 1.2; color: #8fc3f2; }
 .ev-title { font-weight: 700; font-size: 16px; line-height: 1.1; letter-spacing: .05em; overflow-wrap: anywhere; }
 .ev-sub { font-weight: 600; font-size: 11px; line-height: 1.15; letter-spacing: .1em; opacity: .82; overflow-wrap: anywhere; }
 .ev-lab:empty, .ev-sub:empty, .ev-time:empty, .ev-title:empty { display: none; }
 .ev-time { flex: none; font: 400 16px/1 'Racing Sans One','Barlow Condensed',Impact,sans-serif; letter-spacing: .04em; color: #fff; font-variant-numeric: tabular-nums; }
 .ev-time.low { color: #ff6a5a; animation: ev-blink .5s steps(2) infinite; }
 .ev-bar { position: absolute; left: 14px; right: 14px; bottom: 4px; height: 3px; border-radius: 2px; background: rgba(255,255,255,.12); }
-.ev-bar i { display: block; height: 100%; width: 100%; transform-origin: left; border-radius: 2px; background: linear-gradient(90deg, #f5a9c9, #e8559a); }
+.ev-bar i { display: block; height: 100%; width: 100%; transform-origin: left; border-radius: 2px; background: linear-gradient(90deg, #8fc3f2, #1c69d4); }
 .ev-bar.low i { background: #ff4a3a; } .ev-bar.off { display: none; }
 .ev-card:has(.ev-bar.off) { padding-bottom: 6px; }
 .ev-ledger .neg, .ev-result .neg { color: #ff5a4a; }   /* money below zero (the wallet in debt, src/events/event-penna.js) */
@@ -34,16 +34,16 @@ const CSS = `
 .ev-toast.neg { background: rgba(86,14,10,.9); }
 .ev-toast small { display: block; margin-top: 1px; font: 600 clamp(10px, 2.3vh, 13px)/1.15 'Barlow Condensed','Arial Narrow',system-ui,sans-serif; letter-spacing: .1em; color: #ffd1e6; }
 .ev-result { display: none; transform: skewX(-6deg); box-sizing: border-box; min-width: var(--obj); max-width: var(--wide); padding: 8px 20px 10px; text-align: center;
-  background: linear-gradient(180deg, rgba(11,7,9,.9), rgba(60,14,40,.88)); border: 2px solid #e8559a; box-shadow: 0 0 30px rgba(232,85,154,.5);
+  background: linear-gradient(180deg, rgba(11,7,9,.9), rgba(60,14,40,.88)); border: 2px solid #1c69d4; box-shadow: 0 0 30px rgba(28,105,212,.5);
   font-family: 'Barlow Condensed','Arial Narrow',system-ui,sans-serif; color: #fff; text-transform: uppercase; pointer-events: none; }
 .ev-result.on { display: block; animation: ev-fade .25s ease-out; } .ev-result > * { transform: skewX(6deg); }
 @keyframes ev-fade { from { opacity: 0; } }
-.ev-result h3 { margin: 0 0 6px; font: 400 clamp(18px, 4.2vh, 28px)/1 'Racing Sans One','Barlow Condensed',Impact,sans-serif; letter-spacing: .06em; color: #fff; text-shadow: 0 0 12px #e8559a; }
+.ev-result h3 { margin: 0 0 6px; font: 400 clamp(18px, 4.2vh, 28px)/1 'Racing Sans One','Barlow Condensed',Impact,sans-serif; letter-spacing: .06em; color: #fff; text-shadow: 0 0 12px #1c69d4; }
 .ev-result .row { display: flex; justify-content: space-between; gap: 24px; font-weight: 600; font-size: clamp(12px, 2.6vh, 16px); letter-spacing: .12em; }
-.ev-result .boost { margin-top: 5px; padding-top: 5px; border-top: 1px dashed rgba(245,169,201,.55); color: #ffd24a; }   /* the push after a good mission (X.boostRow in src/events/missions.js) */
-.ev-result .tot { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.3); font-size: clamp(15px, 3.4vh, 22px); font-weight: 700; color: #f5a9c9; }
+.ev-result .boost { margin-top: 5px; padding-top: 5px; border-top: 1px dashed rgba(143,195,242,.55); color: #ffd24a; }   /* the push after a good mission (X.boostRow in src/events/missions.js) */
+.ev-result .tot { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.3); font-size: clamp(15px, 3.4vh, 22px); font-weight: 700; color: #8fc3f2; }
 .ev-count { position: fixed; z-index: 62; left: 50%; top: 40%; transform: translate(-50%, -50%) skewX(-8deg); font: 400 clamp(60px, 22vh, 170px)/1 'Racing Sans One','Barlow Condensed',Impact,sans-serif;
-  color: #fff; -webkit-text-stroke: 3px #0b0709; paint-order: stroke fill; text-shadow: 0 0 24px #e8559a, 0 6px 10px rgba(0,0,0,.6); display: none; text-align: center; pointer-events: none; }
+  color: #fff; -webkit-text-stroke: 3px #05070a; paint-order: stroke fill; text-shadow: 0 0 24px #1c69d4, 0 6px 10px rgba(0,0,0,.6); display: none; text-align: center; pointer-events: none; }
 .ev-count.on { display: block; animation: ev-pop .9s ease-out; } .ev-count small { display: block; font-size: .16em; letter-spacing: .2em; -webkit-text-stroke: 0; }
 .ev-conf { position: fixed; z-index: 63; left: 50%; top: 52%; width: 0; height: 0; pointer-events: none; }
 .ev-conf i { position: absolute; left: 0; top: 0; width: 9px; height: 14px; animation: ev-conf 1.2s cubic-bezier(.2,.7,.3,1) forwards; }
@@ -66,7 +66,7 @@ const CSS = `
   font-family: 'Barlow Condensed','Arial Narrow',system-ui,sans-serif; }
 .ev-edge.on { display: block; }
 .ev-edge svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 0 7px rgba(255,79,163,.95)) drop-shadow(0 2px 3px rgba(0,0,0,.65)); animation: ev-edge 1.1s ease-in-out infinite; }
-.ev-edge small { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); font-weight: 700; font-size: 13px; letter-spacing: .08em; color: #fff; white-space: nowrap; text-shadow: 0 0 4px #0b0709, 0 1px 3px #0b0709; }
+.ev-edge small { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); font-weight: 700; font-size: 13px; letter-spacing: .08em; color: #fff; white-space: nowrap; text-shadow: 0 0 4px #05070a, 0 1px 3px #05070a; }
 @keyframes ev-edge { 50% { transform: scale(1.14); } }
 @media (max-height: 520px) { .ev-edge { width: 38px; height: 38px; margin: -19px 0 0 -19px; } .ev-edge small { font-size: 11px; } }
 html.pd-title .ev-edge, html.pd-title .ev-count { display: none !important; }
@@ -155,7 +155,7 @@ export function createEventHud({ camera, car, groundY }) {
     result(html, secs, tone) { sfx(tone ?? (secs < 4 ? 'fail' : 'cash')); result.innerHTML = html; result.classList.add('on'); resultT = secs; },
     burst() {
       sfx('win');
-      const cols = ['#e8559a', '#f5a9c9', '#ffd24a', '#fff4e0', '#6bbf59', '#ff8a3a'];
+      const cols = ['#1c69d4', '#8fc3f2', '#ffd24a', '#fff4e0', '#6bbf59', '#ff8a3a'];
       for (let i = 0; i < 30; i++) {
         const e = mk('', '', conf, 'i'), a = rand(0, Math.PI * 2), d = rand(90, 260);
         e.style.background = cols[(Math.random() * cols.length) | 0];

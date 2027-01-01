@@ -1,6 +1,6 @@
 .pd-hubbar .pd-hubtabs button { touch-action:none; position:relative; }
 .pd-hubtabs [aria-selected=true], .pd-hubtabs button.pd-aim {
-  color:#ffadd2; background:linear-gradient(transparent,rgba(232,85,154,.18));
+  color:#ffadd2; background:linear-gradient(transparent,rgba(28,105,212,.18));
 }
 .pd-hubbar .pd-hubtabs button.pd-aim {opacity:1; border-bottom-color:#ffdb67; color:#ffdb67}
 html:is(.pd-gp,.pd-kb) #pd-ui :is(.pd-hubtabs,.pd-hubview,.pd-tabp,.pd-otabs) button:focus {

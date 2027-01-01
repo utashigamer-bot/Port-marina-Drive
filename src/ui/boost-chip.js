@@ -7,7 +7,7 @@ import { BOOST_K } from '../player/vehicle.js';
 
 const CSS = `
 #pd-boost { position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); display: none; white-space: nowrap; padding: 2px 14px 3px; border-radius: 999px; pointer-events: none;
-  background: var(--capsule, rgba(13,7,10,.8)); border: 2px solid #e8559a; box-shadow: 0 0 14px rgba(232,85,154,.45);
+  background: var(--capsule, rgba(13,7,10,.8)); border: 2px solid #1c69d4; box-shadow: 0 0 14px rgba(28,105,212,.45);
   font: 700 15px/1.15 var(--pd-cond, 'Barlow Condensed', sans-serif); letter-spacing: .08em; text-transform: uppercase; color: #ffd24a; font-variant-numeric: tabular-nums; }
 #pd-boost.on { display: block; }
 html.touch #pd-boost { font-size: 12px; }

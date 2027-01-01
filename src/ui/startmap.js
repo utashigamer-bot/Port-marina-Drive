@@ -56,7 +56,7 @@ const LEGEND = ['spot', 'lapino', 'fare', 'urgent', 'food', 'pub', 'race', 'rave
 const C = {
   sea: '#9fcde0', shelf: '#b9dcea', land: '#f2ead7', green: '#c4daa2', forest: '#aecb8f', farm: '#e0e5b8', water: '#9fcde0', sand: '#f4e3b4',
   haze: [204, 168, 124], bld: '#d9bf97', label: '#6a5843', halo: 'rgba(250,244,230,.92)',
-  roadA: ['#e8559a', '#ffe2ef'], roadB: ['#cdb98f', '#fffdf6'], roadC: ['#ddd0b2', '#ffffff'],
+  roadA: ['#1c69d4', '#ffe2ef'], roadB: ['#cdb98f', '#fffdf6'], roadC: ['#ddd0b2', '#ffffff'],
 };
 
 export function createStartMap({ host, world, D, spots, quarters, getLang, getCar, getEvents, getPlayers, getTapes, getMarkers, getTagFound, getArrotini, getMobile, onStart, onDrive, pin }) {   // getTagFound(id): whether a wall tag is collected (src/progress/suca.js has)   // pin: the player's own pin (src/guide/map-pin.js), onDrive(x, z, name): Pòrtami ddà; both only in a game (getCar() set), never on the title's start picker
@@ -291,7 +291,7 @@ export function createStartMap({ host, world, D, spots, quarters, getLang, getCa
       if (r.i0 > 0) g.lineTo(r.px,r.pz);
       for (let i = r.i0 || 0; i < r.length; i++) g.lineTo(r[i][0],r[i][1]);
     }
-    g.lineWidth = 8 / k; g.strokeStyle = '#1a0e14'; g.stroke();
+    g.lineWidth = 8 / k; g.strokeStyle = '#090d13'; g.stroke();
     g.lineWidth = 4.5 / k; g.strokeStyle = '#ffc93c'; g.stroke();
     const tail = (preview || r).tail;
     if (tail) {
@@ -299,7 +299,7 @@ export function createStartMap({ host, world, D, spots, quarters, getLang, getCa
       g.save();
       g.beginPath(); g.moveTo(last[0], last[1]); g.lineTo(tail.x, tail.z);
       g.setLineDash([6 / k, 8 / k]);
-      g.lineWidth = 5 / k; g.strokeStyle = '#1a0e14'; g.stroke();
+      g.lineWidth = 5 / k; g.strokeStyle = '#090d13'; g.stroke();
       g.lineWidth = 3 / k; g.strokeStyle = '#ffc93c'; g.stroke();
       g.restore();
     }
@@ -504,7 +504,7 @@ export function createStartMap({ host, world, D, spots, quarters, getLang, getCa
       drawnPlayers.push(p.x,p.z,p.name);
       const d = c ? Math.hypot(p.x - c.x, p.z - c.z) : 1e9, rr = 6 + 3.5 * clamp((500 - d) / 460, 0, 1);
       g.beginPath(); g.arc(x, y, rr, 0, 7);
-      g.lineWidth = rr * .9 + 1; g.strokeStyle = '#0b0709'; g.stroke();
+      g.lineWidth = rr * .9 + 1; g.strokeStyle = '#05070a'; g.stroke();
       g.lineWidth = rr * .5 + 1; g.strokeStyle = '#00e1ff'; g.stroke();
       g.textAlign = x > W - 120 ? 'right' : 'left'; text(String(p.name || '').slice(0, 16), x + (x > W - 120 ? -14 : 14), y, 16, 700, '#04566b'); g.textAlign = 'center';
     }
@@ -682,7 +682,7 @@ export function createStartMap({ host, world, D, spots, quarters, getLang, getCa
   ];
   function layerIcon(c, id) {   // the same dots as on the map
     const q = c.getContext('2d'), d = c.width / 26; q.scale(d, d);
-    const dot = (x, col) => { q.beginPath(); q.arc(x, 13, 5.5, 0, 7); q.fillStyle = col; q.fill(); q.lineWidth = 1.5; q.strokeStyle = '#0b0709'; q.stroke(); };
+    const dot = (x, col) => { q.beginPath(); q.arc(x, 13, 5.5, 0, 7); q.fillStyle = col; q.fill(); q.lineWidth = 1.5; q.strokeStyle = '#05070a'; q.stroke(); };
     if (id === 'spisa') return drawIcon(q, 'spisa', 13, 13, 10);
     if (id === 'events') dot(13, '#ffc83d'); else { dot(7.5, ICON_COLOR.tagS); dot(18.5, ICON_COLOR.tag8); }
   }

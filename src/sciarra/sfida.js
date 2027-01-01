@@ -67,14 +67,14 @@ html.pd-gp .sf-root .sf-plate.you .sf-flee { padding:0 calc(8 * var(--u)); white
 .sf-root[hidden] { display: none; }
 .sf-trans { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; perspective: 900px; transform-style: preserve-3d; }   /* FF8-style: the frame freezes, cracks and shatters (the owner, 7 Dec 2026) */
 .sf-trans > i, .sf-trans > div, .sf-trans svg { position: absolute; inset: 0; }
-.sf-trans .back { background: radial-gradient(circle at var(--cx, 50%) var(--cy, 60%), #7a2350 0, #2a0c1c 55%, #120a0e 100%); opacity: 0; }
+.sf-trans .back { background: radial-gradient(circle at var(--cx, 50%) var(--cy, 60%), #7a2350 0, #2a0c1c 55%, #070a0f 100%); opacity: 0; }
 .sf-trans .shard { background: var(--img, #2a0c1c) no-repeat; }
 .sf-trans svg { width: 100%; height: 100%; } .sf-trans svg path { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linejoin: round; }
 .sf-trans .band { inset: auto -10% auto -10%; top: 39%; height: 22%; transform: skewY(-6deg); }
-.sf-trans .band i { position: absolute; inset: 0; background: #120a0e; transform: scaleX(0); transform-origin: 0 50%; border-top: max(4px, .6vw) solid var(--pd-pink); border-bottom: max(4px, .6vw) solid var(--pd-pink); }
+.sf-trans .band i { position: absolute; inset: 0; background: #070a0f; transform: scaleX(0); transform-origin: 0 50%; border-top: max(4px, .6vw) solid var(--pd-pink); border-bottom: max(4px, .6vw) solid var(--pd-pink); }
 .sf-trans b { position: absolute; left: 50%; top: 50%; font: italic 700 min(17vw, 24vh)/1 var(--pd-cond); text-transform: uppercase; letter-spacing: .01em; padding-right: .08em; color: #fff; text-shadow: max(4px, .7vw) max(4px, .7vw) 0 var(--pd-pink); white-space: nowrap; transform: translate(-50%, -57%) rotate(-6deg) scale(2.6); opacity: 0; }
 .sf-trans .wipe { background: #fff; opacity: 0; }
-.sf-pop { position: absolute; left: 0; top: 0; font: 700 30px/1 var(--pd-cond); color: #fff; -webkit-text-stroke: 1.5px #120a0e; paint-order: stroke fill; transform: translate(-50%, -50%); white-space: nowrap; text-align: center; }
+.sf-pop { position: absolute; left: 0; top: 0; font: 700 30px/1 var(--pd-cond); color: #fff; -webkit-text-stroke: 1.5px #070a0f; paint-order: stroke fill; transform: translate(-50%, -50%); white-space: nowrap; text-align: center; }
 .sf-pop.meal { font-size:clamp(16px,3.5vh,24px); max-width:min(220px,32vw); white-space:normal; line-height:1.1 }
 .sf-pop.mine { color: #fff; } .sf-pop.theirs { color: #ff8a8a; }
 .sf-pop.strong { font-size: 44px; color: #ffd25e; } .sf-pop.weak { font-size: 22px; color: #c9c3c6; }
@@ -92,10 +92,10 @@ html.pd-gp .sf-root .sf-plate.you .sf-flee { padding:0 calc(8 * var(--u)); white
 .sf-offer { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 46; display: flex; gap: 8px; align-items: center; padding: 8px 10px; background: rgba(11,7,9,.88); border-radius: 12px; color: #fff; font-family: var(--pd-sans); animation: sf-up .3s; }
 .sf-offer b { font: 400 30px/1 var(--pd-script); padding: 0 8px; -webkit-text-stroke: 1px var(--pd-pink); paint-order: stroke fill; }
 .sf-offer button { font: 700 14px/1 var(--pd-cond); letter-spacing: .1em; text-transform: uppercase; color: #fff; background: rgba(255,255,255,.08); border: 1.5px solid rgba(255,255,255,.25); border-radius: 9px; padding: 9px 12px; cursor: pointer; }
-.sf-offer button[data-do=yes] { border-color: var(--pd-pink); background: rgba(232,85,154,.32); } .sf-offer small { font-size: 10px; opacity: .7; margin-left: 4px; }
+.sf-offer button[data-do=yes] { border-color: var(--pd-pink); background: rgba(28,105,212,.32); } .sf-offer small { font-size: 10px; opacity: .7; margin-left: 4px; }
 .sf-fade { position: fixed; inset: 0; z-index: 47; background: #000; pointer-events: none; animation: sf-dip .7s forwards; } @keyframes sf-dip { 0% { opacity: 0; } 40%, 55% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes sf-qnow { from { transform: translate(-50%, -50%) scale(1.08); } to { transform: translate(-50%, -50%) scale(1.22); } }
-.sf-qres { position: absolute; transform: translate(-50%, -50%); font: 700 40px/1 var(--pd-cond); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; -webkit-text-stroke: 4px #120a0e; paint-order: stroke fill; animation: sf-qres .9s forwards; pointer-events: none; }
+.sf-qres { position: absolute; transform: translate(-50%, -50%); font: 700 40px/1 var(--pd-cond); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; -webkit-text-stroke: 4px #070a0f; paint-order: stroke fill; animation: sf-qres .9s forwards; pointer-events: none; }
 .sf-qres.precisu { color: #ffd25e; } .sf-qres.paratu { color: #8fd0ff; } .sf-qres.miss { color: #c9c3c6; font-size: 26px; }
 @keyframes sf-qres { 0% { transform: translate(-50%, -50%) scale(.4); opacity: 0; } 15% { transform: translate(-50%, -50%) scale(1.25); opacity: 1; } 30% { transform: translate(-50%, -50%) scale(1); } 75% { opacity: 1; transform: translate(-50%, -80%); } 100% { opacity: 0; transform: translate(-50%, -110%); } }
 .sf-end { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); min-width: min(360px, 80vw); padding: 18px 20px; background: rgba(11,7,9,.9); border-radius: 14px; text-align: center; pointer-events: auto; animation: sf-up .35s; }
@@ -103,7 +103,7 @@ html.pd-gp .sf-root .sf-plate.you .sf-flee { padding:0 calc(8 * var(--u)); white
 .sf-end .sf-new { color: #ffcf4a; } .sf-end .sf-new b { color: #fff; }
 .sf-end p { margin: 0 0 14px; font: 600 15px/1.3 var(--pd-sans); opacity: .85; }
 .sf-end div { display: flex; gap: 10px; justify-content: center; }
-.sf-root .sf-end button { min-width: 180px; min-height: 48px; border: 0; border-radius: 6px; background: #f48fbc; color: #140c11; font: 700 20px/1 var(--pd-cond); letter-spacing: .04em; text-transform: uppercase; padding: 0 22px; }
+.sf-root .sf-end button { min-width: 180px; min-height: 48px; border: 0; border-radius: 6px; background: #6db3ec; color: #080b10; font: 700 20px/1 var(--pd-cond); letter-spacing: .04em; text-transform: uppercase; padding: 0 22px; }
 .sf-root .sf-end button.focus, .sf-root .sf-end button:hover { background: #ffb3d3; }
 .sf-root:has(.sf-end) .sf-flee { visibility: hidden; }   /* nothing to run from once it is over */
 .sf-root:not(.sf-fight) :is(.sf-fan, .sf-int, .sf-turn) { visibility: hidden; }
@@ -119,7 +119,7 @@ html.pd-gp .sf-root .sf-plate.you .sf-flee { padding:0 calc(8 * var(--u)); white
    One leaning dock at the bottom (skewX -12deg): the four moves on top, you (health, time bar) bottom-left, Sciatu and Scappa bottom-right. Every timed prompt
    (attack, defence, the Timpulata's wind-up) has ONE home: the moves' row, where a rail shows two markers meeting under a diamond at contact. Foes: a name chip and
    a health bar over the head; their white balloon only when they wind up a hit. Sizes in u: 1px on a phone in landscape, up to 1.25px on a desktop. No glow anywhere. */
-.sf-root { --u: clamp(1px, min(calc(100vw / 844), calc(100vh / 390)), 1.25px); --pk: #e8559a; --am: #f5a9c9; --gd: #ffcf4a; --ink: #120a0e; --well: #3a2530; font-family: var(--pd-cond); }
+.sf-root { --u: clamp(1px, min(calc(100vw / 844), calc(100vh / 390)), 1.25px); --pk: #1c69d4; --am: #8fc3f2; --gd: #ffcf4a; --ink: #070a0f; --well: #3a2530; font-family: var(--pd-cond); }
 @media (max-height: 340px) { .sf-root { --u: .84px; } }   /* a 320 px tall phone: at 1 px the fourth move card lay half under the bottom bar (review of 12 Dec 2026) */
 .sf-root button { font: inherit; color: inherit; margin: 0; cursor: pointer; touch-action: manipulation; }
 .sf-help, .sf-mark { display: none !important; }
@@ -213,8 +213,8 @@ html.pd-gp .sf-root .sf-plate.you .sf-flee { padding:0 calc(8 * var(--u)); white
 .sf-ono.big { font-size: calc(110 * var(--u)); } .sf-ono.green { color: #b9e94a; text-shadow: calc(4 * var(--u)) calc(4 * var(--u)) 0 #3d6b12; } .sf-ono.cold { color: #9fe8ff; text-shadow: calc(4 * var(--u)) calc(4 * var(--u)) 0 #2a4f8f; }
 .sf-ono.tappina { font-size: min(5vw, calc(62 * var(--u))); }
 @keyframes sf-ono { 0% { scale: .1; opacity: 0; } 18% { scale: 1.35; opacity: 1; } 30% { scale: 1; } 80% { scale: 1.05; opacity: 1; } 100% { scale: 1.5; opacity: 0; } }
-.sf-eyes { position: absolute; left: -10%; right: -10%; top: 18%; height: calc(120 * var(--u)); background: #120a0e; box-shadow: 0 0 0 calc(3 * var(--u)) #e02f4a; rotate: -4deg; display: flex; justify-content: center; gap: calc(90 * var(--u)); align-items: center; pointer-events: none; animation: sf-eyes 1.15s cubic-bezier(.2, .8, .2, 1) both; }
-.sf-eyes i { width: calc(190 * var(--u)); height: calc(80 * var(--u)); background: radial-gradient(circle at 50% 62%, #120a0e 0 9%, #e02f4a 9.5% 24%, #fff 25%); clip-path: polygon(0 8%, 100% 52%, 100% 100%, 0 100%); border-radius: 0 0 50% 50%; animation: sf-eyeshake .09s steps(2) infinite; } .sf-eyes i + i { scale: -1 1; }
+.sf-eyes { position: absolute; left: -10%; right: -10%; top: 18%; height: calc(120 * var(--u)); background: #070a0f; box-shadow: 0 0 0 calc(3 * var(--u)) #e02f4a; rotate: -4deg; display: flex; justify-content: center; gap: calc(90 * var(--u)); align-items: center; pointer-events: none; animation: sf-eyes 1.15s cubic-bezier(.2, .8, .2, 1) both; }
+.sf-eyes i { width: calc(190 * var(--u)); height: calc(80 * var(--u)); background: radial-gradient(circle at 50% 62%, #070a0f 0 9%, #e02f4a 9.5% 24%, #fff 25%); clip-path: polygon(0 8%, 100% 52%, 100% 100%, 0 100%); border-radius: 0 0 50% 50%; animation: sf-eyeshake .09s steps(2) infinite; } .sf-eyes i + i { scale: -1 1; }
 @keyframes sf-eyes { 0% { scale: 1 0; } 14%, 80% { scale: 1 1; } 100% { scale: 1 0; } } @keyframes sf-eyeshake { 50% { translate: calc(2 * var(--u)) calc(-2 * var(--u)); } }
 .sf-echo { position: absolute; z-index: -1; pointer-events: none; clip-path: polygon(0 10%, 100% 0, 95% 100%, 2% 90%); background: var(--pk); } .sf-echo:nth-of-type(2n) { background: #fff; }
 /* a move begins: its name slams in over the fight and echoes outward, three outlines of the same word */
@@ -232,7 +232,7 @@ html.pd-gp .sf-root .sf-plate.you .sf-flee { padding:0 calc(8 * var(--u)); white
 .sf-card b { transition: font-size .16s var(--out); } .sf-card .tx { transition: opacity .12s; }
 .sf-panel:has(.sf-card:is(.focus:not(.off), :not(.off):hover, .picked)) .sf-card:not(:is(.focus:not(.off), :not(.off):hover, .picked)) { height: max(44px, calc(48 * var(--u))); padding-right: calc(20 * var(--u)); }
 .sf-panel:where(:has(.sf-card:is(.focus:not(.off), :not(.off):hover, .picked))) .sf-card:where(:not(:is(.focus:not(.off), :not(.off):hover, .picked))) .tx { opacity: .72; }   /* :where, so a move you cannot use stays dimmer */
-.sf-card::after { content: ""; position: absolute; inset: 0; clip-path: var(--cut); background: linear-gradient(105deg, transparent 44%, rgba(232,85,154,.3) 44% 53%, transparent 53%) no-repeat; background-size: 250% 100%; background-position: 150% 0; z-index: 2; pointer-events: none; opacity: 0; }
+.sf-card::after { content: ""; position: absolute; inset: 0; clip-path: var(--cut); background: linear-gradient(105deg, transparent 44%, rgba(28,105,212,.3) 44% 53%, transparent 53%) no-repeat; background-size: 250% 100%; background-position: 150% 0; z-index: 2; pointer-events: none; opacity: 0; }
 .sf-card:is(.focus:not(.off), :not(.off):hover, .picked)::after { opacity: 1; animation: sf-sheen .36s .04s var(--out) both; }
 @keyframes sf-sheen { from { background-position: 150% 0; } to { background-position: -60% 0; } }
 .sf-card:is(.focus:not(.off), :not(.off):hover, .picked) small { animation: sf-subin .2s .04s var(--out) backwards; }
@@ -266,7 +266,7 @@ html.pd-gp .sf-root .sf-plate.you .sf-flee { padding:0 calc(8 * var(--u)); white
 .sf-card:is(.focus:not(.off), :not(.off):hover, .picked) b { font-size: calc(32 * var(--u)); color: var(--ink); }
 .sf-card:is(.focus:not(.off), :not(.off):hover, .picked) small { color: #b02a68; }
 .sf-card:is(.focus:not(.off), :not(.off):hover, .picked) .k { background: var(--pk); color: #fff; }
-.sf-card.off { cursor: default; filter: drop-shadow(calc(5 * var(--u)) calc(5 * var(--u)) 0 rgba(232,85,154,.35)); } .sf-card.off .tx { opacity: .45; }
+.sf-card.off { cursor: default; filter: drop-shadow(calc(5 * var(--u)) calc(5 * var(--u)) 0 rgba(28,105,212,.35)); } .sf-card.off .tx { opacity: .45; }
 /* (no pointer-events: none while waiting: the tap reaches the card, which says why it does nothing, src/sciarra/sfida.js refuse) */
 .sf-panel.wait .sf-card:not(.picked) .tx { opacity: .5; }
 .sf-plate.you { position: relative; height: calc(46 * var(--u)); box-sizing: border-box; background: var(--ink); box-shadow: calc(4 * var(--u)) calc(4 * var(--u)) 0 var(--pk); display: grid; align-items: center; }
@@ -416,7 +416,7 @@ function art() {
     g.lineJoin = 'round'; g.lineCap = 'round';
     const path = () => { g.beginPath(); g.moveTo(22, 6); g.lineTo(38, 6); g.lineTo(38, 36); g.quadraticCurveTo(38, 44, 46, 46); g.lineTo(54, 48); g.quadraticCurveTo(60, 52, 56, 58); g.lineTo(30, 58); g.quadraticCurveTo(20, 58, 21, 46); g.closePath(); };
     path(); g.fillStyle = '#f1ede4'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#3a3330'; g.stroke();
-    g.save(); path(); g.clip(); g.fillStyle = '#b9ad98'; g.fillRect(0, 50, 64, 14); g.fillRect(46, 40, 18, 24); g.fillStyle = '#e8559a'; g.fillRect(20, 11, 20, 4); g.fillStyle = '#4a8fd8'; g.fillRect(20, 18, 20, 4); g.restore();
+    g.save(); path(); g.clip(); g.fillStyle = '#b9ad98'; g.fillRect(0, 50, 64, 14); g.fillRect(46, 40, 18, 24); g.fillStyle = '#1c69d4'; g.fillRect(20, 11, 20, 4); g.fillStyle = '#4a8fd8'; g.fillRect(20, 18, 20, 4); g.restore();
     path(); g.lineWidth = 3; g.strokeStyle = '#3a3330'; g.stroke();
   });
   ART.foot = canvasTex(64, 64, (g) => {   // a bare foot seen from the side (the toenail kick): heel on the left, toes on the right, a long sharp nail on the big toe
@@ -447,7 +447,7 @@ function art() {
   ART.can = canvasTex(64, 64, (g) => {   // a drink can (the Reddibull): a slim pink can, a white band with a star, a silver top and bottom
     g.lineJoin = 'round';
     const body = () => { g.beginPath(); g.moveTo(22, 10); g.lineTo(42, 10); g.lineTo(44, 14); g.lineTo(44, 54); g.lineTo(42, 58); g.lineTo(22, 58); g.lineTo(20, 54); g.lineTo(20, 14); g.closePath(); };
-    body(); g.fillStyle = '#e8559a'; g.fill();
+    body(); g.fillStyle = '#1c69d4'; g.fill();
     g.save(); body(); g.clip(); g.fillStyle = '#d9d9de'; g.fillRect(0, 0, 64, 15); g.fillRect(0, 53, 64, 11); g.fillStyle = '#fff'; g.fillRect(0, 27, 64, 14); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(23, 0, 4, 64); g.restore();
     g.fillStyle = '#ffcf4a'; g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 2.4 : 5.5, a = i * Math.PI / 5 - Math.PI / 2; g.lineTo(32 + Math.cos(a) * r, 34 + Math.sin(a) * r); } g.fill();
     body(); g.lineWidth = 3; g.strokeStyle = '#3a2a30'; g.stroke();
@@ -719,7 +719,7 @@ export function createSfida({ stolenId, pullOver, driverClear, scene, camera, ca
   function plateFor(foe) {
     const r = S.duel.foes[foe.k], t = TYPES[foe.type], p = document.createElement('div');
     p.className = 'sf-plate them';
-    p.innerHTML = `<svg class="car" viewBox="0 0 12 10" aria-hidden="true"><path d="M1 1h10L6 9z" fill="#e8559a" stroke="#120a0e" stroke-width="1.5" stroke-linejoin="round"/></svg><b>${esc(foeName(foe))}${foe.k ? ' ' + (foe.k + 1) : ''} <span class="stance"></span></b><div class="sf-ticks">${'<i></i>'.repeat(TICKS)}</div>${S.pvp ? '<div class="sf-atb"><i></i></div>' : '<div class="sf-fp"></div>'}`;
+    p.innerHTML = `<svg class="car" viewBox="0 0 12 10" aria-hidden="true"><path d="M1 1h10L6 9z" fill="#1c69d4" stroke="#070a0f" stroke-width="1.5" stroke-linejoin="round"/></svg><b>${esc(foeName(foe))}${foe.k ? ' ' + (foe.k + 1) : ''} <span class="stance"></span></b><div class="sf-ticks">${'<i></i>'.repeat(TICKS)}</div>${S.pvp ? '<div class="sf-atb"><i></i></div>' : '<div class="sf-fp"></div>'}`;
     if (!S.pvp) {
       const guide = opponentGuide(r.danger, T('it', 'en') === 'en', S.duel.you.perks.lv);
       const badge = document.createElement('span');

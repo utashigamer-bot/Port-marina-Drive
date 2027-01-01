@@ -45,28 +45,12 @@
     });
     cars.worker.postMessage('traffic');
   } catch (e) { window.__pdCars = null; }
-  var TIPS = [   // [Palermitan, English]: what there is to do in the game, not which key does it (the owner, 6 December 2026)
-    ['Ô Garage ti poi accattari i galleggianti: cu chiḍḍi guidi supra u mari.', 'You can buy floats in the Garage: with them you drive on the sea.'],
-    ['Ô Garage c’è macari i ali: vuli supra a città fora ri missioni.', 'The Garage also sells wings: fly over the city in free roam.'],
-    ['Puaitta i turisti e guadagni euru: ô Garage ti accatti mezzi nuavi e pezzi.', 'Drive tourists and earn euros: spend them on new vehicles and parts in the Garage.'],
-    ['Ô Garage poi cangiari culuri, cerchi, alettuni, neon e macari u clacson.', 'In the Garage you can change colours, rims, spoilers, neon and even the horn.'],
-    ['U telèfunu sona mentri guidi: rispunni e parti na missioni.', 'The phone rings while you drive: answer it and a mission starts.'],
-    ['Cu jetta a munnizza nta strata o lassa a màchina in terza fila? Scinni e dàcci na buaffa.', 'Someone dumping rubbish or parked in triple file? Get out and give them a slap.'],
-    ['Duni troppi buaffi e a genti ti rispunni: parti a Sciarra, cû quaittiari ca fa u tifu.', 'Slap too many people and they slap back: a Sciarra starts, with the whole street cheering.'],
-    ['A piari, unni u pirìculu è avutu, ti fannu u fiaimmu: si un vinci a Sciarra ti futtinu i pìcciuli.', 'On foot, where the danger is high, people stop you: lose the Sciarra and they take your money.'],   // DRAFT for the owner (11 Dec 2026)
-    ['A piari ti poi jittari a mari e natari.', 'On foot you can jump in the sea and swim.'],
-    ['Ri notti i pub su apierti: fèrmati â puaitta e pìgghiati na birra. Doppu tri, a strata abballa.', 'At night the pubs are open: stop at the door for a beer. After three, the street starts to dance.'],
-    ['Ô Fistinu passa vicinu ô carru râ Santuzza: ti fa u miràculu.', 'At the Festino, drive close to the Santuzza’s carro: she grants you a miracle.'],
-    ['Pâ città ci sunnu 31 cassetti ammucciati: pìgghiali e sèntili nta radio.', '31 cassette tapes are hidden around the city: pick them up and play them on the radio.'],
-    ['Tri radio ppì tri gusti: Abbanniata, Lamiera e Palifornia.', 'Three radio stations for three tastes: Abbanniata, Lamiera and Palifornia.'],
-    ['Ri jornu l’arrotinu gira u so quaittiari cû megafonu: u senti prima ri vìdirlu.', 'By day the knife-grinder tours his quarter with a loudspeaker: you hear him before you see him.'],
-    ['Nta via Notarbartolo c’è l’Àrbulu Falcone: passacci chianu chianu.', 'On Via Notarbartolo stands the Albero Falcone: go past it slowly.'],
-    ['Online a città è china ri genti: nta lista viri unn’è ognunu, e cu Raggiungi ci arrivi.', 'Online the city fills up: the list shows where everyone is, and Raggiungi takes you there.'],
-    ['Ô stadiu Barbera c’è un palluni: spìngilu cû lapa e fai gol.', 'At the Barbera stadium there is a ball: push it with the lapa and score.'],
-    ['Reti, muretti e siepi ri giardinu si ruimpinu si ci vai fuaitti.', 'Fences, garden walls and hedges break if you hit them hard enough.'],
-    ['Paliaimmu avi tanti segreti: nta Collezioni sunnu ??? finu a quannu un li trovi.', 'Palermo has plenty of secrets: they show as ??? in Collections until you find them.'],
-    ['Si fai truappu buiḍḍiellu arriva a pulizzìa: si ti fiaimmi ti fannu puru a multa.', 'Cause too much chaos and the police come: if you stop, they fine you too.'],
-    ['Nni truavi nni Istagramm: @bonnie_studios_.', 'Find us on Instagram: @bonnie_studios_.'],
+  var TIPS = [
+    ['Conduis ta BMW dans les rues de Palerme, librement.', 'Conduis ta BMW dans les rues de Palerme, librement.'],
+    ['La minimap ronde en bas à gauche te guide dans la ville.', 'La minimap ronde en bas à gauche te guide dans la ville.'],
+    ['Change de BMW dans le menu pause : M4 Competition, M3 ou X5 M.', 'Change de BMW dans le menu pause : M4 Competition, M3 ou X5 M.'],
+    ['Aucune amende, aucun dégât : profite de la route.', 'Aucune amende, aucun dégât : profite de la route.'],
+    ['Le port, les avenues et les petites rues sont à toi.', 'Le port, les avenues et les petites rues sont à toi.'],
   ];
   // The thing turning on the left (the owner, 11 Dec 2026, in the way of Skyrim's loading screens): one of the items of the item system, drawn from src/events/item-art.js and baked by tools/loading/bake-items.mjs
   // into assets/ui/loading/<key>.bin (centred, packed positions, vertex colours and surface type). three.js is not there while the game loads, so the item is drawn by a few lines of plain WebGL: one buffer, one
@@ -263,7 +247,7 @@
       spin.appendChild(modelCanvas); fig.appendChild(spin); fig.appendChild(nm); row.appendChild(fig); box.appendChild(row); row.appendChild(el);
       showModel(pick[0]);
     } catch (e) { /* no model: the tip alone, as before */ }
-    var lang = 'it', m = /[?&]lang=(it|en)(&|$)/.exec(location.search);
+    var lang = 'en', m = /[?&]lang=(it|en)(&|$)/.exec(location.search);
     try { var saved = JSON.parse(localStorage.getItem('palermoDrive.settings.v1') || 'null'); if (saved && (saved.lang === 'it' || saved.lang === 'en')) lang = saved.lang; } catch (e) { /* storage unavailable: Italian */ }
     if (m) lang = m[1];
     // the "turn your phone" prompt (src/ui/mobile.js) does not exist until the game's code has arrived, and the loading screen must never be the only thing seen in portrait on a phone (the owner, 11 Dec 2026):
@@ -275,8 +259,8 @@
         rot.innerHTML = '<div class="rot-ring"><svg class="rot-arc" viewBox="0 0 120 120" aria-hidden="true"><path d="M24 40 A42 42 0 0 1 96 36"/><path class="rot-head" d="M97 20 L97 38 L79 36"/></svg>' +
           '<svg class="rot-phone" viewBox="0 0 64 64" aria-hidden="true"><rect x="19" y="5" width="26" height="54" rx="6"/><path d="M28 10h8"/><circle cx="32" cy="53" r="1.8"/></svg></div>' +
           '<div class="rot-t"></div><div class="rot-card"><i aria-hidden="true">i</i><p class="rot-it"></p></div>';
-        rot.querySelector('.rot-t').textContent = en ? 'Turn your phone sideways' : 'Gira u telèfunu ri latu';
-        rot.querySelector('.rot-it').textContent = en ? 'If the page doesn\'t rotate (it happens inside Instagram or Facebook), open it in your phone\'s browser: menu \u22ee or \u22ef, then "Open in browser".' : 'Se la pagina non gira (succede aprendo il link da Instagram o Facebook), àprila nel browser del telefono: menu \u22ee o \u22ef, poi "Apri nel browser".';
+        rot.querySelector('.rot-t').textContent = 'Tourne ton téléphone en mode paysage';
+        rot.querySelector('.rot-it').textContent = 'Si la page ne tourne pas (ça arrive depuis Instagram ou Facebook), ouvre-la dans le navigateur de ton téléphone : menu ⋮ ou ⋯, puis « Ouvrir dans le navigateur ».';
         document.body.appendChild(rot);
       }
     } catch (e) { /* no early prompt: the game's own comes with its code */ }
@@ -288,7 +272,7 @@
     var order = [first].concat(rest, [1 - first]), at = 0;
     var kicker = document.createElement('span'), l1 = document.createElement('span');
     kicker.className = 'tip-k'; l1.className = 'tip-1';
-    kicker.textContent = lang === 'en' ? 'Tip' : 'Cunsigghiu';
+    kicker.textContent = 'Astuce';
     el.appendChild(kicker); el.appendChild(l1);
     var show = function () {
       var tip = TIPS[order[at]]; at = (at + 1) % order.length;
@@ -337,7 +321,7 @@
     sq.style.setProperty('--tile', 'calc(100vmax / ' + COLS + ')');
     for (r = 0; r < rows; r++) for (c = 0; c < COLS; c++) {
       d = document.createElement('i');
-      d.style.cssText = 'left:calc(50% + var(--tile) * ' + (c-COLS/2) + ');top:calc(50% + var(--tile) * ' + (r-rows/2) + ');background:' + ((c + r) & 1 ? '#0b0709' : '#e8559a');
+      d.style.cssText = 'left:calc(50% + var(--tile) * ' + (c-COLS/2) + ');top:calc(50% + var(--tile) * ' + (r-rows/2) + ');background:' + ((c + r) & 1 ? '#05070a' : '#1c69d4');
       d._k = (c + r) / span; frag.appendChild(d); sqs.push(d);
     }
     sq.appendChild(frag);

@@ -95,7 +95,7 @@ export function createMinimap({ canvas, car, world, DRIVABLE, mapMarkers, mapRou
       const places = getPlaces?.();
       if (places) for (const place of places) if (place.icon === "spisa" && place.x === m.x && place.z === m.z) return;
     }
-    const kind = m.icon || SHAPE_ICON[m.shape], color = m.color || '#e8559a';
+    const kind = m.icon || SHAPE_ICON[m.shape], color = m.color || '#1c69d4';
     if (!kind) { ctx.fillStyle = color; ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, off ? 4 : rs, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); return; }
     const r = off ? 5 : kind === 'player' ? (rs + 1) * 12 / 9 : kind === 'target' ? rs + 1 : kind === 'suca' ? 5.5 : kind === 'pickup' ? 7 : 7.5;
     drawIcon(ctx, kind, x, y, r, m.icon && ICON_COLOR[kind] && kind !== 'pickup' && kind !== 'target' ? undefined : { color });   // a pickup and a target take the job's colour, and so does a kind the icons have no colour for; the rest their own
@@ -290,7 +290,7 @@ export function createMinimap({ canvas, car, world, DRIVABLE, mapMarkers, mapRou
       }
       px = x; py = y;
     }
-    ctx.strokeStyle = '#120a0e'; ctx.lineWidth = 7; ctx.stroke();
+    ctx.strokeStyle = '#070a0f'; ctx.lineWidth = 7; ctx.stroke();
     ctx.strokeStyle = color; ctx.lineWidth = 4; ctx.stroke();
     if (route.tail) {
       const dx = (route.tail.x - car.x) * k, dz = (route.tail.z - car.z) * k;
@@ -298,7 +298,7 @@ export function createMinimap({ canvas, car, world, DRIVABLE, mapMarkers, mapRou
       ctx.beginPath(); ctx.moveTo(px, py);
       ctx.lineTo(cx + dx * ca - dz * sa, cy + dx * sa + dz * ca);
       ctx.setLineDash([6, 8]);
-      ctx.strokeStyle = '#120a0e'; ctx.lineWidth = 5; ctx.stroke();
+      ctx.strokeStyle = '#070a0f'; ctx.lineWidth = 5; ctx.stroke();
       ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.stroke();
       ctx.restore();
     }
@@ -344,7 +344,7 @@ export function createMinimap({ canvas, car, world, DRIVABLE, mapMarkers, mapRou
     drawPlaces(ctx, cx, cy, ca, sa, k, h);
     paintRoute(ctx, pinRoute, '#ffc93c', cx, cy, ca, sa, k);
     paintRoute(ctx, followRoute, '#00c8f0', cx, cy, ca, sa, k);
-    paintRoute(ctx, mapRoute, '#e8559a', cx, cy, ca, sa, k);
+    paintRoute(ctx, mapRoute, '#1c69d4', cx, cy, ca, sa, k);
     for (const m of mapMarkers) {
       if (fromMap(m)) continue;
       const dx = (m.x - car.x) * k, dz = (m.z - car.z) * k;
@@ -431,7 +431,7 @@ export function createMinimap({ canvas, car, world, DRIVABLE, mapMarkers, mapRou
       mini.save(); mini.beginPath(); mini.arc(W / 2, W / 2, W / 2, 0, Math.PI * 2); mini.clip();
       paintRoute(mini, pinRoute, '#ffc93c', W / 2, W / 2, ca, sa, k);   // the player's own pin: gold, under everything (a mission's way hides it anyway, src/guide/map-pin.js)
       paintRoute(mini, followRoute, '#00c8f0', W / 2, W / 2, ca, sa, k);   // a player we follow: blue, under a mission's pink
-      paintRoute(mini, mapRoute, '#e8559a', W / 2, W / 2, ca, sa, k);
+      paintRoute(mini, mapRoute, '#1c69d4', W / 2, W / 2, ca, sa, k);
       mini.restore();
     }
     let near = null, nearD = 1e9, nx, ny;   // the nearest other player on the map: its name is written beside it when the map is big enough to read it

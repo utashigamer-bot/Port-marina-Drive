@@ -29,16 +29,16 @@ export function drawPlacePin(c,on=false) {
     pin.moveTo(0,0); pin.bezierCurveTo(-5,-8,-9,-12,-9,-17);
     pin.arc(0,-17,9,Math.PI,0); pin.bezierCurveTo(9,-12,5,-8,0,0); pin.closePath();
   }
-  c.fillStyle=on?'#ff7ab8':'#e8559a'; c.fill(pin); c.shadowColor='transparent';
+  c.fillStyle=on?'#ff7ab8':'#1c69d4'; c.fill(pin); c.shadowColor='transparent';
   c.lineWidth=2; c.strokeStyle='#fff'; c.stroke(pin);
-  c.fillStyle='#0b0709'; c.beginPath(); c.arc(0,-17,3.6,0,7); c.fill();
+  c.fillStyle='#05070a'; c.beginPath(); c.arc(0,-17,3.6,0,7); c.fill();
 }
 
-const INK = '#0b0709';
+const INK = '#05070a';
 export const ICON_COLOR = {
   spisa: '#68e4bc', lapino: '#a1ffe1', newbookclub: '#eecc55', fare: '#ffc83d', urgent: '#ff4a3a', food: '#ff8a3d', pub: '#ffb02e', race: '#fdfdfd', rave: '#b16bff', leaf: '#7ad65a', horns: '#ffb02e', dump: '#8a6a3a', penna: '#3a8dde', carro: '#f5d77a',
   granita: '#59c9e8', grill: '#ff7a1a', manci: '#ff5a36', shrine: '#f5d77a', friend: '#ff9ec4', arrotino: '#c9d3da', tour: '#e2573d', sciarpi: '#f29ac0', memorial: '#8fbf8a', stele: '#c8c2b4', school: '#6aaee8', club: '#ff3d9a',
-  pickup: '#ffd24a', target: '#e8559a', waypoint: '#ffc93c', suca: '#ff4fd8', tagS: '#ff4fd8', tag8: '#c8ff3d', player: '#00e1ff', tape: '#ffb347',
+  pickup: '#ffd24a', target: '#1c69d4', waypoint: '#ffc93c', suca: '#ff4fd8', tagS: '#ff4fd8', tag8: '#c8ff3d', player: '#00e1ff', tape: '#ffb347',
 };
 const SQUARE = new Set(['spisa', 'food', 'pub', 'granita', 'grill', 'manci', 'tour', 'sciarpi']);
 
@@ -93,7 +93,7 @@ function glyph(g, kind) {
 }
 
 export function drawIcon(g, kind, x, y, r, o = {}) {
-  const col = o.color || ICON_COLOR[kind] || '#e8559a', s = r / 12;
+  const col = o.color || ICON_COLOR[kind] || '#1c69d4', s = r / 12;
   g.save(); g.translate(x, y); g.scale(s, s);
   g.lineJoin = 'round'; g.lineCap = 'butt'; g.fillStyle = col; g.strokeStyle = o.night ? '#1d2a5a' : INK; g.lineWidth = Math.max(o.night ? 3 : 2.2, 1.5 / s);   // the edge never thinner than 1.5 px
   if (kind === 'tape') {

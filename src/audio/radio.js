@@ -3,7 +3,7 @@
 // pour les bruitages du jeu, sans aucune musique ni dépendance externe.
 export const TRACKS = [];
 export const SESSANTA_BY = '';
-export const STATIONS = [{ id: 'off', name: 'Radio coupée' }];
+export const STATIONS = [{ id: 'off', name: 'Radio coupée', sub: ['Radio coupée', 'Radio coupée'], tracks: [] }];
 export function stationPicker() { return STATIONS[0]; }
 let instance = null;
 export const getRadio = () => instance;

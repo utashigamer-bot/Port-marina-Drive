@@ -12,9 +12,9 @@ const CSS = `
 .pa { display: flex; gap: 8px; width: 100%; pointer-events: auto; }
 .pa button { position: relative; flex: 1 1 0; min-width: 0; min-height: 40px; display: flex; align-items: center; justify-content: center; gap: 7px; margin: 0; padding: 0 10px; border: 0; border-radius: 14px; overflow: hidden; cursor: pointer;
   color: #fff; font: 700 15px/1 ${COND}; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-appearance: none; appearance: none; }
-.pa-yes { flex-grow: 1.3; background: #f48fbc; color: #140c11 !important; text-shadow: none; box-shadow: none; }   /* flat pink, the Design A way */
-.pa-no { background: rgba(255,255,255,.03); box-shadow: inset 0 0 0 1.5px rgba(245,169,201,.45); }
-.pa-fill { position: absolute; z-index: 0; inset: 0; background: rgba(245,169,201,.5); transform-origin: left; pointer-events: none; }
+.pa-yes { flex-grow: 1.3; background: #6db3ec; color: #080b10 !important; text-shadow: none; box-shadow: none; }   /* flat pink, the Design A way */
+.pa-no { background: rgba(255,255,255,.03); box-shadow: inset 0 0 0 1.5px rgba(143,195,242,.45); }
+.pa-fill { position: absolute; z-index: 0; inset: 0; background: rgba(143,195,242,.5); transform-origin: left; pointer-events: none; }
 .pa button > span { position: relative; }
 .pa button > span { overflow: hidden; text-overflow: ellipsis; }
 html.touch .pa button { min-height: 42px; font-size: 14px; }
@@ -27,7 +27,7 @@ html.touch .pa button { min-height: 42px; font-size: 14px; }
 .pa.pick-yes .pa-yes { z-index: 1; animation: pa-yes .45s cubic-bezier(.2,1.4,.4,1) both; }
 .pa.pick-yes .pa-yes::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: #fff; opacity: 0; animation: pa-flash .45s ease-out; }
 .pa.pick-yes .pa-no { animation: pa-back .3s ease-out both; }
-.pa.pick-no .pa-no { background: rgba(245,169,201,.4); animation: pa-no .42s ease-in-out both; }
+.pa.pick-no .pa-no { background: rgba(143,195,242,.4); animation: pa-no .42s ease-in-out both; }
 .pa.pick-no .pa-fill { display: none; }
 .pa.pick-no .pa-yes { animation: pa-back .3s ease-out both; }
 @keyframes pa-yes { 0% { transform: scale(1); box-shadow: inset 0 0 0 1.5px #fff, 0 0 0 0 rgba(255,154,46,.9); } 25% { transform: scale(.93); } 60% { transform: scale(1.12); } 100% { transform: scale(1.06); box-shadow: inset 0 0 0 2px #fff, 0 0 0 14px rgba(255,45,149,0); } }

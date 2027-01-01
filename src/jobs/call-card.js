@@ -23,7 +23,7 @@ const CSS = `
   font-family: ${COND}; pointer-events: auto; visibility: hidden; transform: translateX(calc(100% + 30px + env(safe-area-inset-right, 0px))); transition: transform .28s cubic-bezier(.2,1.2,.4,1), visibility 0s .3s; -webkit-tap-highlight-color: transparent; }
 #pd-call.on { visibility: visible; transform: none; transition: transform .28s cubic-bezier(.2,1.2,.4,1), visibility 0s; animation: pd-callring 1.1s ease-out infinite; }
 #pd-call.yes { transition: transform .35s ease-in, opacity .35s, visibility 0s .4s; opacity: 0; transform: scale(1.05); animation: none; }
-@keyframes pd-callring { 0% { box-shadow: 0 0 0 0 rgba(245,169,201,.7), 0 2px 10px rgba(0,0,0,.3); } 100% { box-shadow: 0 0 0 12px rgba(245,169,201,0), 0 2px 10px rgba(0,0,0,.3); } }
+@keyframes pd-callring { 0% { box-shadow: 0 0 0 0 rgba(143,195,242,.7), 0 2px 10px rgba(0,0,0,.3); } 100% { box-shadow: 0 0 0 12px rgba(143,195,242,0), 0 2px 10px rgba(0,0,0,.3); } }
 .pc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 16px; }
 .pc-tag { flex: 0 1 auto; min-width: 0; padding: 2px 9px; border-radius: 999px; background: var(--k, #ff3d9a); color: #14090e; font: 700 10px/1.25 ${COND}; letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pc-tag:empty { display: none; }
@@ -35,7 +35,7 @@ const CSS = `
 .pc-where { font-weight: 600; font-size: 11px; line-height: 1.15; letter-spacing: .1em; text-transform: uppercase; opacity: .82; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pc-where:empty { display: none; }
 .pc-pay { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 7px; padding-left: ${FACE_PX * 2 + 11}px; font: 400 24px/1 'Racing Sans One','Barlow Condensed',Impact,sans-serif; letter-spacing: .02em; color: #f5d27a; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.pc-pay small { font: 600 10px/1 ${COND}; letter-spacing: .14em; text-transform: uppercase; color: #f5a9c9; }
+.pc-pay small { font: 600 10px/1 ${COND}; letter-spacing: .14em; text-transform: uppercase; color: #8fc3f2; }
 /* on a touch screen the right edge under the map holds the horn, the nitro and the pedals: the card comes in from the left. It stands in the HUD's own left column (the zone
    under the radio bar, where the multiplayer pill and the last things said are, src/ui/hud.js): a part of that column, under whatever is in it, so it can never lie over them. */
 html.touch #pd-call { position: relative; right: auto; left: auto; top: auto; margin-top: 6px; width: 232px; max-width: none; padding: 6px 10px 8px; gap: 3px; border-radius: 16px; transform: translateX(calc(-100% - 20px - var(--sl, 10px))); }   /* out past the edge by the column's own inset (--sl holds the notch, src/ui.css) */
@@ -71,11 +71,11 @@ html.touch .pc-where:empty { display: none; }
   visibility: hidden; transform: scale(0); transition: transform .2s ease-in, visibility 0s .2s, left .3s ease, top .3s ease; }
 #pd-phone.on { visibility: visible; transform: none; transition: transform .4s cubic-bezier(.3, 1.6, .5, 1), visibility 0s, left .3s ease, top .3s ease, background .15s, color .15s; }
 #pd-phone .ph { width: 44%; height: 44%; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; transform-origin: 50% 60%; }
-#pd-phone .tm { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #f5a9c9; stroke-width: 3; transform: rotate(-90deg); pointer-events: none; }
+#pd-phone .tm { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #8fc3f2; stroke-width: 3; transform: rotate(-90deg); pointer-events: none; }
 #pd-phone.on:not(.open) .ph { animation: pd-phshake .9s ease-in-out infinite; }
 @keyframes pd-phshake { 0%, 50%, 100% { transform: rotate(0); } 8%, 24%, 40% { transform: rotate(-18deg); } 16%, 32% { transform: rotate(18deg); } }
 #pd-phone.on:not(.open)::after { content: ''; position: absolute; inset: 0; border-radius: 50%; animation: pd-callring 1.1s ease-out infinite; }
-#pd-phone.open { background: #e8559a; color: #0d0709; }
+#pd-phone.open { background: #1c69d4; color: #0d0709; }
 #pd-phone:focus { outline: none; }
 html.pd-paused #pd-phone { visibility: hidden !important; }
 @media (max-width: 960px) {   /* no room beside an open card: the telephone rings under it */

@@ -10,7 +10,7 @@
 #pd-ui .pd-browse:is(:active,:focus-visible) { color:#21151c; background:var(--pd-amber) }
 #pd-ui .pd-j.cat:not(.asking) .pd-jtop h2 { text-align:center; touch-action:pan-y }
 #pd-ui .pd-jtop .pd-browse { width:calc(var(--u) * 38); height:calc(var(--u) * 38); font-size:calc(var(--u) * 32) }
-#pd-ui .pd-jrow:focus-visible { box-shadow:inset 4px 0 var(--pd-amber); background:#3f2434 }
+#pd-ui .pd-jrow:focus-visible { box-shadow:inset 4px 0 var(--pd-amber); background:#121a26 }
 #pd-ui .pd-mp-nav.browse { display:flex; align-items:center; gap:6px; text-align:center; touch-action:pan-y }
 .pd-mp-nav.browse > div { flex:1; min-width:0; overflow-wrap:anywhere }
 #pd-ui .pd-mp-nav .pd-mp-ps { letter-spacing:.04em; text-wrap:balance }

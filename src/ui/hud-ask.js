@@ -30,12 +30,12 @@ ${BAR} #pd-chips { transform: translateX(calc((var(--bar-w) - 50px * var(--ui-z,
   transition: transform .4s cubic-bezier(.3, 1.6, .5, 1), width .25s ease, margin .25s ease, visibility 0s, background .15s, color .15s; }
 .pd-chip:not(.on), #pd-chips #pd-phone:not(.on) { width: 0; margin-right: calc(var(--S) * -.12); visibility: hidden; transform: scale(0); transition: transform .2s ease-in, width .2s ease .1s, margin .2s ease .1s, visibility 0s .3s; }
 .pd-chip .ic { width: 44%; height: 44%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; transform-origin: 50% 60%; }
-.pd-chip .tm { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #f5a9c9; stroke-width: 3; transform: rotate(-90deg); pointer-events: none; }
+.pd-chip .tm { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #8fc3f2; stroke-width: 3; transform: rotate(-90deg); pointer-events: none; }
 .pd-chip .tm.run circle { animation: pd-chipring linear forwards; }
 @keyframes pd-chipring { to { stroke-dashoffset: 100; } }
 .pd-chip.on:not(.open) .ic { animation: pd-phshake .9s ease-in-out infinite; }
 .pd-chip.on:not(.open)::after { content: ''; position: absolute; inset: 0; border-radius: 50%; animation: pd-callring 1.1s ease-out infinite; }
-.pd-chip.open { background: #e8559a; color: #0d0709; }
+.pd-chip.open { background: #1c69d4; color: #0d0709; }
 .pd-chip:focus { outline: none; }
 html.pd-paused .pd-chip, html.pd-paused .pd-askcard { visibility: hidden !important; }
 .hz-social .pd-askcard { position: absolute; top: auto; left: auto; right: auto; bottom: auto; margin: 0; width: 300px; max-width: 100%; box-sizing: border-box; pointer-events: auto; transform-origin: var(--ox, 50%) var(--oy, -30px); }

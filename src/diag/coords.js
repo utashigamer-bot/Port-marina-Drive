@@ -15,7 +15,7 @@ export function createCoords({ game, car, camera, groundY, perf, minimap }) {
   const el = document.createElement('div');
   el.className = 'pd-coords';
   el.style.cssText = 'pointer-events:none;white-space:pre;font:600 11px/1.3 ui-monospace,Menlo,Consolas,monospace;color:#fff;' +
-    'background:rgba(11,7,9,.78);border-left:3px solid #e8559a;padding:5px 8px;border-radius:4px;display:none';
+    'background:rgba(11,7,9,.78);border-left:3px solid #1c69d4;padding:5px 8px;border-radius:4px;display:none';
   zone('status').appendChild(el);
   let last = '', tick = 0, cs = canvasStats();
   const f1 = v => (Math.round(v * 10) / 10).toFixed(1), f6 = v => v.toFixed(6);
