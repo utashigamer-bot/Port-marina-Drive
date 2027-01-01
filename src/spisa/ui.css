@@ -1,0 +1,303 @@
+/* Spisa shares the game's action row and social chips, even on a notched screen. */
+#sp-bag[hidden], #sp-timers[hidden], #sp-vendor[hidden], #spisa[hidden] { display:none }
+#sp-bag, #sp-vendor, #spisa button {
+  appearance:none; border:0; color:white; cursor:pointer; pointer-events:auto;
+  background:var(--capsule,#2f2029); padding:0; margin:0;
+  font:700 16px/1.08 var(--pd-cond); touch-action:manipulation;
+}
+#sp-bag, #sp-vendor {
+  display:flex; align-items:center; justify-content:center; border-radius:999px;
+  box-shadow:0 2px 10px #08040644;
+}
+#sp-bag { position:relative; width:var(--S); height:var(--S); flex:none; font-size:calc(.32 * var(--S)) }
+#sp-bag svg, #sp-vendor svg { fill:none; stroke:currentColor; stroke-width:2; stroke-linejoin:round; stroke-linecap:round; width:46% }
+#sp-bag :is(kbd,.pdk) {
+  position:absolute; right:-10%; top:-5%; background-color:var(--pd-hot); color:var(--pd-ink);
+  border-radius:1em; min-width:1.35em; line-height:1.35; font-family:var(--pd-cond);
+}
+#sp-timers { position:absolute; left:0; top:calc(100% + 6px); font:700 clamp(12px,calc(var(--S)*.35),17px)/1 var(--pd-cond); font-variant-numeric:tabular-nums; pointer-events:none }
+#sp-timers div { background:var(--capsule); padding:.3em .65em; border-radius:50px; width:max-content; margin:0 0 3px; text-transform:uppercase }
+#sp-timers b { color:#ffd36a }
+#sp-timers em { display:inline-flex; align-items:center; gap:.25em; vertical-align:middle; margin-inline:.3em; height:1.6em }
+#sp-timers em :is(i,u) { width:.45em; height:.72em; border:1px solid white; border-top:0; border-radius:0 0 3px 3px }
+#sp-timers em i { background:#ffd36a; border-color:#ffd36a }
+#sp-timers .sp-next { position:relative; margin-inline:.52em }
+#sp-timers .sp-next svg { position:absolute; width:1.65em; height:1.65em; left:50%; top:50%; transform:translate(-50%,-50%); fill:none; stroke:#ffffff40; stroke-width:2.5 }
+#sp-timers .sp-wear { stroke:#6af1d0; stroke-linecap:round }
+#sp-timers time { color:#6af1d0; font-variant-numeric:tabular-nums }
+#sp-vendor { gap:8px; min-height:46px; padding:4px 9px 4px 6px; border:1px solid #ffd66899;
+  background:#241c25f5; font-size:clamp(15px,3.8vh,21px) }
+#sp-stop .spisa-art { flex:none; width:2.25em; aspect-ratio:1; background-image:var(--spisa-sheet) }
+#sp-stop .sp-store { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:18vw }
+#sp-vendor b { background:var(--pd-amber); color:#251922; padding:.48em .8em; border-radius:2em; white-space:nowrap }
+#sp-vendor:disabled { pointer-events:none; opacity:1 }
+#sp-vendor:disabled b { color:var(--pd-amber); background:none; padding-inline:.2em }
+#sp-vendor small { display:none }
+html.pd-gp #sp-vendor small { display:inline }
+#sp-vendor svg { width:1.2em; color:var(--pd-amber) }
+#sp-vendor kbd,#spisa kbd { font:700 .85em var(--pd-cond); border-radius:5px; padding:.1em .4em; background:#fff2 }
+html.touch :is(#sp-vendor,#sp-bag,#spisa) kbd { display:none }
+#spisa {
+  --gold:#ffd36a; --lh:var(--rvh,1vh); --space:clamp(8px,calc(2.1 * var(--lh)),20px);
+  position:fixed; inset:0; z-index:785; display:grid; grid-template-columns:minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr); place-items:center; background:#0d060b8a;
+  padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+  color:white; font:600 clamp(15px,calc(2.5 * var(--lh)),19px)/1.13 var(--pd-cond);
+  font-variant-numeric:tabular-nums; user-select:none; -webkit-user-select:none; overscroll-behavior:none;
+}
+#spisa, #spisa * { box-sizing:border-box }
+#spisa section {
+  width:min(100%,760px); max-height:100%; min-height:0; display:flex; flex-direction:column;
+  padding:var(--space); border-radius:22px; background:linear-gradient(148deg,#29151ffb,#100b10fc 50%);
+  box-shadow:0 12px 48px #05020477; border:1px solid #fae3ee2b;
+}
+#spisa :is(header,footer,[data-row],button) { display:flex; align-items:center; gap:clamp(5px,1.2vw,14px) }
+#spisa header { padding-left:6px; flex:none }
+#spisa h2 { margin:0 auto 0 0; font:400 clamp(21px,calc(5.5 * var(--lh)),35px)/1.1 var(--pd-race); text-shadow:0 1px 16px #e8559a99; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+#spisa strong { font-size:1.2em; color:var(--gold); white-space:nowrap }
+#spisa button { justify-content:center; font:inherit; border-radius:999px; min-height:42px; min-width:42px }
+#spisa [data-do=back] { background:none; font-size:1.65em; gap:.4em; padding:0 8px }
+#spisa [data-do=back] :is(kbd,.pdk) { font-size:.52em }
+#spisa .sp-note { margin:0 0 calc(var(--space)*.7) 6px; color:var(--gold); font-size:1em; font-weight:600 }
+#spisa .sp-list { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; scrollbar-color:var(--pd-pink) transparent; scrollbar-width:thin; padding:2px }
+#spisa .sp-tomap { margin:0 auto; padding:0 20px; background:#f48fbc; color:#140c11; font-weight:700; border-radius:6px }
+#spisa .sp-empty { margin:14px auto; max-width:36ch; text-align:center; font:600 1em/1.4 var(--pd-sans) }
+#spisa [data-row] {
+  background:#fff1; border-radius:12px; width:100%; text-align:left; padding:calc(var(--space)*.48) 9px;
+  line-height:1.15; justify-content:flex-start;
+}
+#spisa .sp-list [data-row]+[data-row] { margin-top:4px }
+#spisa .spisa-art { display:block; width:clamp(38px,calc(10 * var(--lh)),72px); aspect-ratio:1; flex:none }
+#spisa .sp-info { flex:auto; min-width:0 }
+#spisa b { font-size:1.14em }
+#spisa .sp-price { white-space:nowrap }
+#spisa small { display:block; font-size:.91em; color:#fff6fb; margin-top:2px }
+#spisa small span { font-size:.88em; text-transform:uppercase; font-weight:700; color:var(--pd-amber); letter-spacing:.04em; margin-right:3px }
+#spisa output { min-width:1.25em; text-align:center; font-weight:700 }
+#spisa :is([data-do=more],[data-do=less]) { font:600 23px var(--pd-sans); background:#fff2 }
+#spisa [data-do=more], #spisa [data-do=pay], #spisa .sp-use { color:var(--pd-ink); background:var(--pd-hot) }
+#spisa footer { padding-top:calc(var(--space)*.6); flex:none; justify-content:flex-end }
+#spisa [role=status] { margin-right:auto; color:var(--gold); font-size:.96em }
+#spisa .sp-use { padding:.4em .85em; border-radius:30px }
+#spisa footer [data-row] { width:auto; padding:6px 18px; border-radius:40px; font-weight:700; justify-content:center; text-align:center; flex:none; max-width:60% }
+#spisa footer [aria-disabled=true] { background:#48333e; color:#e9d6df }
+#spisa [data-do=pay] kbd { background:#100c0f33 }
+#spisa .sp-current { box-shadow:inset 0 0 0 2px var(--pd-hot); background-color:#e8559a29 }
+#spisa footer .sp-current { outline:2px solid white; outline-offset:1px }
+#spisa button:active { filter:brightness(1.3) }
+@media (hover:hover) {
+  #spisa button:hover, #sp-bag:hover,#sp-vendor:hover { box-shadow:inset 0 0 0 2px var(--pd-amber) }
+}
+@media (max-width:640px),(max-height:360px) {
+  #spisa { font-size:14px; --space:7px }
+  #spisa .sp-list [data-row] { padding:5px }
+  #spisa .spisa-art { width:34px }
+  #spisa .sp-note { margin-bottom:5px }
+  #spisa footer [data-row] { padding:5px 12px }
+  #spisa footer { flex-wrap:wrap; gap:5px }
+  #spisa [role=status]:empty { display:none }
+  #spisa [role=status]:not(:empty) { flex:1 1 100%; text-align:center }
+}
+@media(max-width:470px) {
+
+  #spisa[data-mode=shop] .sp-list [data-row] { flex-wrap:wrap; justify-content:flex-end }
+  #spisa[data-mode=shop] .sp-info { min-width:calc(100% - 50px) }
+  #spisa .sp-price { margin-right:auto }
+}
+#spisa:focus { outline:none }
+#spisa .sp-controls { display:flex; align-items:center; gap:5px; font-size:.95em; margin-right:auto; color:#e7c9d8 }
+#spisa [role=status]:empty,#spisa [role=status]:not(:empty) + .sp-controls,
+html.touch:not(.pd-gp) #spisa .sp-controls { display:none }
+#spisa .sp-controls kbd { color:#fff }
+@media (max-height:430px) {
+  #spisa[data-mode=shop] { font-size:14px; --space:6px }
+  #spisa[data-mode=shop] .sp-list [data-row] { padding:3px 8px }
+  #spisa[data-mode=shop] small { margin:0 }
+  #spisa[data-mode=shop] .sp-list [data-row]+[data-row] { margin-top:3px }
+}
+@media(max-width:650px) {
+  #spisa .sp-controls { display:none }
+}
+html.pd-gp #sp-bag[data-hold]:not([data-hold=""])::after {
+  content:attr(data-hold); position:absolute; right:24%; top:-5%; padding:0 .4em;
+  color:var(--pd-ink); background:var(--pd-hot); border-radius:1em; line-height:1.35;
+}
+
+/* The inventory also lives in the pause hub, below its persistent tab bar. */
+.pd-hubtabs [data-hub=sacchiatta][hidden] { display:none }
+.pd-s-sacchiatta #spisa { position:absolute; padding-top:6px; background:none; pointer-events:auto }
+@media(max-width:880px) {
+  .pd-hubbar .pd-hubtabs button { padding-inline:clamp(4px,1vw,9px) }
+}
+@media(max-width:720px) {
+  .pd-hubbar .pd-hubcash { display:none }
+}
+@media(max-width:590px) {
+  .pd-hubbar .pd-hubtabs button { padding-inline:3px; min-width:39px }
+  .pd-hubbar .pd-hubtabs button span { font-size:12.5px }
+}
+
+/* The lower rim of the map card is already reserved for the clock.
+   Mirror the meter with the street name when the map moves left. */
+#sp-life:not([hidden]) {
+  position:absolute; bottom:-5px; left:calc(var(--mini)*.35); right:var(--mini);
+  display:flex; align-items:center; gap:5px; height:10px; padding:3px 6px;
+  background:#101413; border-radius:5px; box-shadow:0 1px 5px #0006;
+  box-sizing:content-box; pointer-events:none; --hp:#71e692;
+}
+html.pd-map-low #sp-life { left:var(--mini); right:calc(var(--mini)*.35) }
+#sp-life.low { --hp:#ff695f }
+#sp-life::before {
+  content:''; width:9px; height:9px; flex:none;
+  background:linear-gradient(var(--hp),var(--hp)) center/100% 3px no-repeat,
+             linear-gradient(var(--hp),var(--hp)) center/3px 100% no-repeat;
+}
+#sp-life i { flex:1; height:6px; border-radius:1px; background:linear-gradient(to right,var(--hp) calc(100% * var(--life)),#393f3f 0) }
+#spisa .sp-hp { color:#ff90ac }
+#spisa .sp-hp { flex:none; font:700 clamp(13px,2.1vw,19px)/1 var(--pd-cond); white-space:nowrap }
+.pd-brow2 .pd-btile { flex-direction:column; gap:3px; font-size:13px; letter-spacing:.045em }
+#pd-ui #spisa header [data-do=back] { position:static; flex:none; width:auto; min-width:38px; min-height:38px; font-size:1.65em; padding:0 8px }
+
+#spisa [data-do=find] { flex:none; color:var(--pd-ink); background:#68e4bc; padding:0 .75em; font-weight:700; gap:5px }
+#spisa [data-do=find] kbd { background:#100c0f22 }
+#spisa .sp-place { color:#8ef4d6; font-weight:700 }
+#spisa [data-do=route][aria-disabled=true] { opacity:.68 }
+#spisa [data-do=route] .sp-use { font-size:1.25em; padding:.3em .55em }
+
+/* Sacchiatta fills the hub below its tabs. Shops and the finder keep their dialogs. */
+#spisa[data-mode=quick] {
+  background:radial-gradient(ellipse at 50% 47%,#542539eb,#251320f5 58%,#130c13fa);
+  padding-inline:env(safe-area-inset-left) env(safe-area-inset-right);
+  font-size:clamp(15px,calc(16 * var(--hu,1px)),22px);
+}
+#spisa[data-mode=quick] section {
+  width:100%; height:100%; padding:0; border:0; border-radius:0; background:none; box-shadow:none;
+  overflow:auto; --gutter:clamp(10px,3vw,64px);
+}
+#spisa[data-mode=quick] :is(header,footer,.sp-choice) { padding-inline:var(--gutter) }
+#spisa[data-mode=quick] header { flex-wrap:wrap; justify-content:flex-end; row-gap:0 }
+#spisa[data-mode=quick] nav { margin-right:auto; font-size:1.06em }
+#spisa[data-mode=quick] section > .sp-list { display:grid; place-items:center }
+#spisa[data-mode=quick] section > .sp-list:has(.sp-tomap) { align-content:center; gap:6px }
+#spisa nav { display:flex; justify-content:center; flex-wrap:wrap; gap:0 1vw }
+#spisa nav button { font-size:1em; background:none; border-radius:0; min-width:0; padding:0 .25em; color:#ffebf4 }
+#spisa nav [aria-pressed=true] { box-shadow:inset 0 -3px var(--pd-hot); color:var(--pd-hot) }
+#spisa nav [data-do=sort] { color:var(--gold) }
+/* Ventaglio. Measure the fan in the space left by the real hub and footer. */
+#spisa .sp-window { position:relative; flex:1; min-height:96px; overflow:clip; container-type:size }
+#spisa .sp-window .sp-list {
+  --tile:clamp(60px,min(16vw,24vh),185px);
+  position:relative; overflow:visible; column-gap:0; height:100%; width:100%;
+  touch-action:none; cursor:grab; padding:0;
+}
+@supports (width:1cqh) {
+  #spisa .sp-window .sp-list { --tile:min(17cqw,56cqh,calc(185 * var(--hu,1px))) }
+}
+#spisa .sp-window .sp-list [data-row] {
+  --d:calc(var(--slot) - var(--slide,0));
+  --bend:var(--d);
+  position:absolute; left:calc(50% - var(--tile)/2); top:calc(46% - var(--tile)/2);
+  width:var(--tile); height:var(--tile); margin:0; padding:0; border-radius:50%; touch-action:none;
+  background:#180e1c88; border:1px solid #ffd7d44a; justify-content:center;
+  transform:translate(calc((var(--d) + var(--shift,0) + clamp(-1,var(--d),1)*.28)*100%),calc(var(--bend)*var(--bend)*5%))
+    rotate(calc(var(--bend)*13deg)) scale(var(--grow,.84));
+  transition:transform .19s cubic-bezier(.17,.84,.23,1);
+}
+/* Keep all four tiles in view. As the selection moves, make room for
+   the enlarged model without sending the other items across the screen. */
+#spisa .sp-window .sp-compact [data-row] {
+  --shift:calc((var(--offset) + var(--slide,0)) * .85);
+  --bend:clamp(-2,var(--d),2);
+}
+#spisa .sp-window .sp-list [data-row][hidden] { display:none }
+#spisa .sp-window .sp-list.sp-drag [data-row], #spisa .sp-window .sp-list .sp-wrap { transition:none }
+#spisa .sp-window .sp-list [data-row].sp-current {
+  --grow:1.48; z-index:1; background:radial-gradient(closest-side,#ffbc6f44,transparent);
+  border:1px dashed #ffce7877; box-shadow:0 0 25px #ffb67514;
+}
+#spisa .sp-window .spisa-art { width:100% }
+#spisa .sp-window strong {
+  position:absolute; right:1%; bottom:2%; border-radius:2em; background:#160c15;
+  color:var(--gold); padding:.12em .52em; font-size:1em;
+}
+#spisa .sp-window .sp-current strong { background:var(--gold); color:#241320; font-size:.86em }
+#spisa .sp-window > button {
+  position:absolute; z-index:2; top:38%; transform:translateY(-50%);
+  width:44px; height:44px; background:#1f101ee8; color:white; font:28px/1 system-ui;
+  border:1px solid #ffe8f154; padding:0 0 .15em;
+}
+#spisa .sp-window [data-do=prev] { left:var(--gutter) }
+#spisa .sp-window [data-do=next] { right:var(--gutter) }
+#spisa[data-mode=quick] footer { padding-bottom:6px }
+#spisa[data-mode=quick] footer .sp-controls { margin-right:auto }
+#spisa[data-mode=quick] nav [aria-pressed=true] { color:var(--gold); box-shadow:inset 0 -3px var(--gold) }
+#spisa .sp-choice {
+  display:flex; gap:clamp(10px,3vw,42px); align-items:center; justify-content:center; text-align:center;
+  min-height:49px; flex:none; padding-top:var(--space);
+}
+#spisa .sp-choice b { font:clamp(20px,calc(22 * var(--hu,1px)),42px)/1.1 var(--pd-race) }
+#spisa [data-do=confirm] {
+  color:var(--pd-ink); background:var(--pd-hot); font:clamp(21px,calc(22 * var(--hu,1px)),32px) var(--pd-race);
+  padding:.38em 1.35em; box-shadow:0 3px #ac416c;
+}
+#spisa .sp-filled output { color:var(--gold) }
+#spisa .sp-filled .sp-price { color:var(--gold) }
+#spisa .sp-filled { background-color:#543049 }
+#spisa [data-do=pay]:not([aria-disabled=true]) { box-shadow:0 3px #ac416c }
+@media(max-height:400px) {
+  #spisa nav button { min-height:36px }
+}
+@media(prefers-reduced-motion:reduce) {
+  #spisa .sp-window .sp-list, #spisa .sp-window .sp-list [data-row] { transition:none }
+}
+
+/* A single turntable sits in the current cell, with the baked pose as its fallback. */
+.spisa-art.sp-live { background-image:none }
+.spisa-art canvas { display:block; width:100%; height:100%; pointer-events:none }
+#spisa .sp-choice > [aria-live] { flex:0 1 auto; min-width:0 }
+#spisa .sp-choice em { display:block; color:var(--gold); text-transform:uppercase; letter-spacing:.11em; font:700 .82em var(--pd-cond); margin:0 0 .25em; white-space:nowrap }
+#spisa .sp-choice > [aria-live] > div { display:flex; justify-content:center; flex-wrap:wrap; gap:0 1.2em; line-height:1.25 }
+#spisa .sp-choice > [aria-live] > div small { font-size:1em; color:white }
+#spisa [data-do=confirm] { flex:none }
+#spisa .sp-window .sp-live { filter:drop-shadow(0 3px 2px #160f1566) }
+@media(max-height:450px) {
+  #spisa[data-mode=quick] { --space:6px }
+  #spisa[data-mode=quick] nav button { min-height:36px }
+  #spisa[data-mode=quick] footer { padding-top:3px }
+  #spisa .sp-choice > [aria-live] > div { gap:0 .7em }
+}
+@media(max-width:600px) {
+  #spisa[data-mode=quick] nav { order:1; width:100% }
+  #spisa .sp-choice { flex-direction:column }
+}
+#spisa[data-mode=quick] .sp-hp { font-size:1.1em }
+#spisa[data-mode=quick] header button { min-height:clamp(38px,calc(42 * var(--hu,1px)),56px) }
+
+/* One shared pub counter. Only the two actions accept taps. */
+#sp-stop { display:contents }
+#sp-stop .sp-venue { display:none }
+#sp-stop.paired {
+  display:flex; align-items:center; gap:5px; padding:4px; border-radius:30px;
+  background:#211720f5; border:1px solid #ffcd7e99; box-shadow:0 3px 10px #14051055;
+  font:700 clamp(15px,3.8vh,20px)/1 var(--pd-cond); color:#fff;
+}
+#sp-stop.paired .sp-venue { display:flex; align-items:center; gap:3px; padding-right:4px }
+#sp-stop.paired .sp-store { max-width:min(12vw,9em) }
+#sp-stop.paired :is(#pd-drink button,#sp-vendor) {
+  display:flex; align-items:center; justify-content:center; gap:5px; min-width:0;
+  box-sizing:border-box; height:3em; min-height:52px; border:0; padding:0 .85em;
+  border-radius:2em; box-shadow:none; font:inherit; color:#fff; text-transform:none;
+}
+#sp-stop.paired #pd-drink button { background:#553047; text-align:center }
+#sp-stop.paired #pd-drink b { font:inherit; letter-spacing:normal; text-shadow:none }
+#sp-stop.paired #pd-drink small { font-size:.8em; letter-spacing:.02em; color:#ffc3dc }
+#sp-stop.paired #sp-vendor { color:var(--pd-ink); background:var(--pd-hot) }
+#sp-stop.paired #sp-vendor b { padding:0; background:none }
+#sp-stop.paired #sp-vendor kbd { background:#0002 }
+#sp-stop.paired button:active { filter:brightness(1.25) }
+@media (max-width:740px) {
+  #sp-stop.paired { gap:3px }
+  #sp-stop.paired :is(#pd-drink button,#sp-vendor) { padding-inline:.65em }
+  #sp-stop.paired .spisa-art { display:none }
+  #sp-stop.paired .sp-venue { padding-left:.6em }
+}
