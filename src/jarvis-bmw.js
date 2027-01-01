@@ -29,54 +29,54 @@ try {
 document.documentElement.classList.add('pd-map-low');
 document.documentElement.lang = 'fr';
 
-// ----- vrai écran de chargement : diaporama fondu pendant que le jeu charge derrière -----
+// ----- vrai écran de chargement : diaporama dès la première image (index.html), seul écran -----
+// L'ancien chargement Palermo est masqué en CSS dans index.html, il ne s'affiche jamais.
+// On prend le temps : minimum ~11 s de diaporama, zone élargie préchargée derrière
+// (world.hurry maintenu), les 3 BMW + le personnage préchargés, pour rouler fluide ensuite.
 {
-  const slides = ['slide-photo','slide-m4-nuit','slide-m3-cote','slide-x5-port','slide-carte'];
-  const tips = ['Astuce : touche M ou clic sur la minimap pour la grande carte.',
-    'Astuce : touche F pour sortir de ta BMW et te promener dans Palerme.',
-    'Astuce : touche L pour tes phares, K pour le klaxon.',
-    'Astuce : Shift pour le turbo, Espace pour le frein à main et la fumée.',
-    'Palerme entière, reconstruite depuis OpenStreetMap.'];
-  const ov = document.createElement('div'); ov.id = 'pmd-load';
-  ov.innerHTML = slides.map((s,i)=>`<div class="pl-slide${i===0?' on':''}" style="background-image:url('assets/ui/${s}.jpg')"></div>`).join('') +
-    `<div class="pl-shade"></div><div class="pl-ui"><div class="pl-title">PORT MARINA DRIVE</div>
-     <div class="pl-tip"></div><div class="pl-bar"><i></i></div><div class="pl-pct">Chargement…</div></div>`;
-  const st = document.createElement('style');
-  st.textContent = `#pmd-load{position:fixed;inset:0;z-index:100000;background:#05070a;transition:opacity .7s;font-family:'Barlow',system-ui,sans-serif}
-  #pmd-load.out{opacity:0;pointer-events:none}
-  .pl-slide{position:absolute;inset:0;background:center/cover no-repeat;opacity:0;transition:opacity 1.2s}
-  .pl-slide.on{opacity:1}
-  .pl-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,7,10,.25) 45%,rgba(5,7,10,.85) 100%)}
-  .pl-ui{position:absolute;left:0;right:0;bottom:6vh;display:flex;flex-direction:column;align-items:center;gap:12px;color:#fff;padding:0 20px;text-align:center}
-  .pl-title{font:700 clamp(34px,8vh,72px)/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.14em;text-shadow:0 3px 18px rgba(0,0,0,.8)}
-  .pl-tip{font-size:clamp(13px,2.2vh,17px);opacity:.92;text-shadow:0 2px 8px rgba(0,0,0,.8)}
-  .pl-bar{width:min(62vw,460px);height:6px;border-radius:3px;background:rgba(255,255,255,.22);overflow:hidden}
-  .pl-bar i{display:block;height:100%;width:4%;border-radius:3px;background:linear-gradient(90deg,#8fc3f2,#1c69d4,#0b3d91,#e22739);transition:width .4s}
-  .pl-pct{font:600 13px system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;opacity:.9}`;
-  document.head.appendChild(st); document.body.appendChild(ov);
-  let idx = 0;
-  const tipEl = ov.querySelector('.pl-tip'), barEl = ov.querySelector('.pl-bar i'), pctEl = ov.querySelector('.pl-pct');
-  tipEl.textContent = tips[0];
-  const slideTimer = setInterval(() => {
-    const els = ov.querySelectorAll('.pl-slide');
-    els[idx].classList.remove('on'); idx = (idx + 1) % els.length; els[idx].classList.add('on');
-    tipEl.textContent = tips[idx % tips.length];
-  }, 3400);
-  const t0 = performance.now();
-  const progTimer = setInterval(() => {
-    const load = window.__PMD_LOAD;
-    const ready = load && load.progress >= 1;
-    const pct = load ? Math.round(load.progress * 100) : Math.min(30, Math.round((performance.now()-t0)/300));
-    barEl.style.width = Math.max(4, pct) + '%';
-    pctEl.textContent = ready ? 'Prêt' : 'Chargement de Palerme… ' + pct + ' %';
-    // On ne lève l'écran que quand la zone de départ est réellement chargée (visiblePending = 0),
-    // avec un minimum d'affichage pour le diaporama et un maximum de sécurité.
-    if ((ready && performance.now() - t0 > 2600) || performance.now() - t0 > 30000) {
-      clearInterval(slideTimer); clearInterval(progTimer);
-      barEl.style.width = '100%';
-      ov.classList.add('out'); setTimeout(() => ov.remove(), 800);
-    }
-  }, 250);
+  const ov = document.getElementById('pmd-load');
+  if (ov) {
+    const tips = ['Astuce : touche M ou appuie sur la minimap pour la grande carte.',
+      'Astuce : touche F pour sortir de ta BMW et te promener dans Palerme.',
+      'Astuce : touche C ou le bouton Vue pour changer de caméra.',
+      'Astuce : touche L pour tes phares, K pour le klaxon.',
+      'Astuce : Shift pour le turbo, Espace pour le frein à main et la fumée.',
+      'Palerme entière, reconstruite depuis OpenStreetMap.',
+      'On précharge la ville autour de toi, pour rouler sans saccades.'];
+    const tipEl = ov.querySelector('.pl-tip'), barEl = ov.querySelector('.pl-bar i'), pctEl = ov.querySelector('.pl-pct');
+    let idx = 0;
+    const slideTimer = setInterval(() => {
+      const els = ov.querySelectorAll('.pl-slide');
+      els[idx].classList.remove('on'); idx = (idx + 1) % els.length; els[idx].classList.add('on');
+      tipEl.textContent = tips[idx % tips.length];
+    }, 3000);
+    const t0 = performance.now();
+    let preloaded = false;
+    const progTimer = setInterval(() => {
+      const load = window.__PMD_LOAD;
+      const ready = load && load.progress >= 1;
+      const elapsed = performance.now() - t0;
+      // préchargement large derrière le diaporama : streaming en mode rapide + modèles
+      if (window.__PMD?.world) window.__PMD.world.hurry = 1;
+      if (ready && !preloaded) {
+        preloaded = true;
+        for (const c of CARS) loadCar(c).catch(() => {});
+        window.__PMD_loadSuit?.();
+        try { window.__PMD?.renderer?.compile(window.__PMD.scene, window.__PMD.camera); } catch (e) {}
+      }
+      const zonePct = load ? load.progress * 70 : Math.min(25, elapsed / 400);
+      const timePct = Math.min(30, elapsed / 11000 * 30);
+      const pct = Math.min(99, Math.round(zonePct + timePct));
+      barEl.style.width = Math.max(4, pct) + '%';
+      pctEl.textContent = ready ? 'Préparation de la ville… ' + pct + ' %' : 'Chargement de Palerme… ' + pct + ' %';
+      if ((ready && elapsed > 11000) || elapsed > 60000) {
+        clearInterval(slideTimer); clearInterval(progTimer);
+        if (window.__PMD?.world) window.__PMD.world.hurry = false;
+        barEl.style.width = '100%'; pctEl.textContent = 'Prêt';
+        ov.classList.add('out'); setTimeout(() => ov.remove(), 800);
+      }
+    }, 250);
+  }
 }
 
 
@@ -212,7 +212,7 @@ body.pmd-playing #pmd-hud{display:block}
  width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(5,9,15,.72);color:#fff;
  font-size:17px;cursor:pointer}
 @media(max-width:700px){#pmd-hud .objectif{display:none}#pmd .panel{padding:16px}}
-@media(max-height:500px){#pmd canvas.preview{height:26vh}#pmd h1{font-size:30px}#pmd .panel{padding:14px 18px}}
+@media(max-height:500px){#pmd canvas.preview{height:40vh}#pmd h1{font-size:28px}#pmd .panel{padding:12px 16px}#pmd .sub{margin:4px 0 8px}#pmd .cars{margin:10px 0}}
 `;
 document.head.append(style);
 
@@ -293,11 +293,21 @@ refreshCars();
 // aperçu BMW qui tourne
 const canvas = $('#pmd-preview');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-renderer.setSize(520, 260, false);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 const scene = new THREE.Scene();
 scene.add(new THREE.HemisphereLight(0xffffff, 0x22344d, 2.6));
 const sun = new THREE.DirectionalLight(0xffffff, 2.6); sun.position.set(4, 6, 3); scene.add(sun);
 const camera = new THREE.PerspectiveCamera(38, 2, 0.1, 100); camera.position.set(5.6, 2.0, 5.6); camera.lookAt(0, 0.55, 0);
+function fitPreview() { // le buffer suit la taille CSS réelle : proportions toujours justes, mobile et PC
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (!w || !h) return;
+  if (canvas.width !== Math.round(w * renderer.getPixelRatio()) || canvas.height !== Math.round(h * renderer.getPixelRatio()))
+    renderer.setSize(w, h, false);
+  const asp = w / h;
+  if (Math.abs(camera.aspect - asp) > 0.001) { camera.aspect = asp; camera.updateProjectionMatrix(); }
+  const d = asp < 1.6 ? 9.2 : asp < 2.4 ? 7.6 : 6.4; // recule si l'écran est étroit, la voiture entière reste visible
+  camera.position.set(d * 0.72, d * 0.26, d * 0.72); camera.lookAt(0, 0.55, 0);
+}
 let previewModel = null;
 async function preview() {
   try {
@@ -309,7 +319,7 @@ async function preview() {
 preview();
 (function loop(t) {
   requestAnimationFrame(loop);
-  if (previewModel && $('#pmd-home').classList.contains('on')) { previewModel.rotation.y = t * 0.00045; renderer.render(scene, camera); }
+  if (previewModel && $('#pmd-home').classList.contains('on')) { fitPreview(); previewModel.rotation.y = t * 0.00045; renderer.render(scene, camera); }
 })(0);
 
 // ---------- parcours : accueil -> conduite -> pause ----------
@@ -513,7 +523,10 @@ async function loadSuit() {
     }
   } catch (e) { setStatus('Personnage non chargé : ' + e.message); }
 }
-loadSuit();
+let suitLoading = null;
+function loadSuitOnce() { if (!suitLoading) suitLoading = loadSuit(); return suitLoading; }
+window.__PMD_loadSuit = loadSuitOnce;
+loadSuitOnce();
 let lastSuitT = performance.now();
 (function suitLoop(now) {
   requestAnimationFrame(suitLoop);
@@ -705,3 +718,71 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => {
   if (e.code === 'KeyK') dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyH', key: 'h' }));
 });
+
+// ----- vues caméra : touche C (PC) et bouton Vue tactile clair (mobile et PC) -----
+const VIEW_NAMES = { 0: 'Vue proche', 1: 'Vue intérieur', 2: 'Vue capot', 3: 'Vue loin', 4: 'Vue tableau', 5: 'Vue rétroviseurs', 6: 'Vue du dessus' };
+const camBtn = document.createElement('button');
+camBtn.id = 'pmd-cambtn'; camBtn.type = 'button'; camBtn.textContent = 'Vue';
+camBtn.setAttribute('aria-label', 'Changer de vue caméra');
+const camStyle = document.createElement('style');
+camStyle.textContent = `#pmd-cambtn{position:absolute;top:calc(14px + clamp(92px,16vh,124px) + 54px);right:14px;pointer-events:auto;
+ min-width:52px;height:44px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.45);
+ background:rgba(5,9,15,.78);color:#fff;font:700 15px 'Barlow',system-ui,sans-serif;cursor:pointer;z-index:5}
+html.pmd-phone #pmd-cambtn{top:64px;right:auto;left:70px}
+html.pmd-phone .pausebtn{top:64px !important;right:auto !important;left:14px !important}
+#pmd-viewname{position:absolute;top:18%;left:50%;transform:translateX(-50%);background:rgba(5,9,15,.78);
+ border:1px solid rgba(143,195,242,.5);border-radius:999px;padding:8px 20px;font:700 16px 'Barlow',system-ui,sans-serif;
+ opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+#pmd-viewname.on{opacity:1}
+.hz-map{z-index:6 !important}`;
+document.head.append(camStyle);
+const viewName = document.createElement('div'); viewName.id = 'pmd-viewname';
+hud.append(camBtn, viewName);
+let viewNameTimer = 0;
+const VIEW_CYCLE = [3, 0, 2, 6]; // loin, proche, capot, dessus : les vues propres pour ses BMW (pas d'habitacle d'origine)
+function cycleView() {
+  const v = window.__PMD?.vehicle; if (!v || !playing) return;
+  const cur = VIEW_CYCLE.indexOf(v.camState?.mode);
+  v.camState.mode = VIEW_CYCLE[(cur + 1) % VIEW_CYCLE.length];
+  dispatchEvent(new CustomEvent('pd-camera', { detail: v.camState.mode }));
+  const mode = v.camState?.mode;
+  viewName.textContent = VIEW_NAMES[mode] || 'Vue caméra';
+  viewName.classList.add('on');
+  clearTimeout(viewNameTimer);
+  viewNameTimer = setTimeout(() => viewName.classList.remove('on'), 1400);
+  window.__PMD_VIEW = mode;
+}
+camBtn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); cycleView(); });
+camBtn.addEventListener('touchend', e => { e.preventDefault(); e.stopPropagation(); cycleView(); }, { passive: false });
+addEventListener('keydown', e => {
+  if (e.code === 'KeyC' && !e.repeat && playing && !origMapOpen) {
+    e.preventDefault(); e.stopImmediatePropagation(); cycleView();
+  }
+}, true);
+
+// ----- grande carte au tactile : appui sur la minimap (en haut sur téléphone) -----
+function openBigMap() {
+  if (!playing || origMapOpen) return;
+  dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyG', key: 'g' }));
+}
+for (const sel of ['#pd-mapw', '.hz-map']) {
+  const el = document.querySelector(sel);
+  if (!el) continue;
+  el.style.pointerEvents = 'auto';
+  el.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); openBigMap(); });
+  el.addEventListener('touchend', e => { e.preventDefault(); e.stopPropagation(); openBigMap(); }, { passive: false });
+}
+
+// bouton Fermer la carte, tactile garanti (mobile et PC)
+const mapCloseBtn = document.createElement('button');
+mapCloseBtn.id = 'pmd-mapclose'; mapCloseBtn.type = 'button'; mapCloseBtn.textContent = '✕ Fermer la carte';
+const mcStyle = document.createElement('style');
+mcStyle.textContent = `#pmd-mapclose{display:none;position:fixed;top:14px;left:14px;z-index:100001;pointer-events:auto;
+ min-height:52px;padding:0 22px;border-radius:999px;border:1px solid rgba(255,255,255,.5);
+ background:#1c69d4;color:#fff;font:700 17px 'Barlow',system-ui,sans-serif;cursor:pointer;
+ box-shadow:0 8px 28px rgba(0,0,0,.55)}
+body.pmd-origmap #pmd-mapclose{display:block}`;
+document.head.append(mcStyle); document.body.append(mapCloseBtn);
+function closeBigMap() { click('#pd-ui [data-do="resume"]'); }
+mapCloseBtn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); closeBigMap(); });
+mapCloseBtn.addEventListener('touchend', e => { e.preventDefault(); e.stopPropagation(); closeBigMap(); }, { passive: false });

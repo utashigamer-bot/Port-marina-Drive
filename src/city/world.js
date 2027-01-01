@@ -95,18 +95,19 @@ function inFlat(f, x, z) { let c = false; for (let i = 0, j = f.length - 2; i < 
 // ---------- configuration (URL overrides for tuning: rfull, rlow, tricap) ----------
 const Q = new URLSearchParams(location.search);
 const CFG = {
-  // Téléphone uniquement (iPhone 11) : anneaux resserrés et budget triangles réduit ; PC inchangé.
-  rFull: +Q.get('rfull') || (PHONE ? 300 : 400),
-  rLow: +Q.get('rlow') || (PHONE ? 900 : 1200),
-  rDet: +Q.get('rdet') || (PHONE ? 90 : 150),            // the buildings of a full tile have their detail (balconies, canopies, cables, roof clutter: part bldDet) within this of the camera; beyond it only the base (the mid level); ?nomid: all of it at full, as before
+  // Qualité d'origine restaurée partout ; l'optimisation se fait ailleurs (préchargement long,
+  // budgets de construction par frame plus fins en jeu, cache), sans baisser le rendu visible.
+  rFull: +Q.get('rfull') || 450,
+  rLow: +Q.get('rlow') || 1400,
+  rDet: +Q.get('rdet') || 150,            // the buildings of a full tile have their detail (balconies, canopies, cables, roof clutter: part bldDet) within this of the camera; beyond it only the base (the mid level); ?nomid: all of it at full, as before
   detHyst: 40,
   guard: 150,                             // tiles this close to the camera always get full detail (walls and the raised-ground mask only exist there)
   hyst: 120,
-  triCap: +Q.get("tricap") || (PHONE ? 0.65e6 : 1.0e6),
+  triCap: +Q.get("tricap") || 1.2e6,
   fullShare: +Q.get('fullshare') || 0.4,    // the share of triCap kept for full detail ahead of the car before the low detail ring is granted (updateWanted)
-  conc: PHONE ? 2 : 3, concBase: PHONE ? 2 : 3, concFast: PHONE ? 3 : 5,
-  budgetMs: +Q.get('wbudget') || (PHONE ? 1.5 : 2),
-  sliceMs: +Q.get('wslice') || 1.5,       // one build step (src/core/slice.js)
+  conc: 3, concBase: 3, concFast: 5,
+  budgetMs: +Q.get('wbudget') || 1.2, // en jeu : travail de construction étalé, moins de saccades, même rendu final
+  sliceMs: +Q.get('wslice') || 1.0,       // one build step (src/core/slice.js)
   loadMs: +Q.get('wload') || 40,         // ...and while the first loading screen is up (world.hurry === 2): nothing moves behind it, so a frame can be long
   hurryMs: +Q.get('whurry') || 12,        // per-frame build budget while a loading screen or the start transition covers the game (world.hurry)
   viewMargin: 80,                         // metres the camera frustum is widened by when deciding what is in view (the car may turn)

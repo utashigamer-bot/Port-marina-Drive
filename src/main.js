@@ -465,7 +465,7 @@ propsApi.bindSlapCones?.(ramps.slapCones);
   parked.bump = (c, ...a) => c.ramp ? 1 : bump(c, ...a); }
 const vehicle = createVehicle({ rampAt: ramps.surfaceAt, scene, camera, keys, walls2d, closestOnSeg, raisedMask, CURB, roadVerts, viewBlock: propsApi.occlude, sea, world });
 const { car, camState, placeAt, physics, updateCamera } = vehicle;
-window.__PMD = { vehicle, scene, camera, renderer, groundY, car, get onFoot() { return onFoot; }, get pedestrian() { return pedestrian; }, get avatar() { return avatar; } }; // Port Marina Drive : pont pour les interfaces Jarvis
+window.__PMD = { vehicle, scene, camera, renderer, groundY, car, world, get onFoot() { return onFoot; }, get pedestrian() { return pedestrian; }, get avatar() { return avatar; } }; // Port Marina Drive : pont pour les interfaces Jarvis
 
 const hullSize = {};
 let onFoot = false;
@@ -1285,21 +1285,20 @@ game.backOnRoad = () => { if (onFoot) callVehicle(); else placeAt(car.x, car.z);
 function applySettings() {
   const st = game.settings;
   mobile.setJoystick(st.touchControls === 'stick');
-  perf.configure({ ratio: Math.min(devicePixelRatio, QUALITY.pixelRatio) * (st.lowRes === 'on' ? 0.5 : 1), adaptive: true });   // résolution dynamique selon FPS partout : téléphone plafond 1,25, PC plafond 1,75, détail gardé quand ça tient
+  perf.configure({ ratio: Math.min(devicePixelRatio, QUALITY.pixelRatio) * (st.lowRes === 'on' ? 0.5 : 1), adaptive: false });   // qualité restaurée : résolution fixe pleine, pas de baisse dynamique
   vehicle.setVolume?.(st.volume);
   traffic.setVolume?.(st.volume);
 }
 addEventListener('pd-lowres', () => applySettings());
 // The look itself, once: fog and far plane, half the shadow map on every device (a quarter of the texels of 2048, about 45 MB less GPU memory)
 function applyLook() {
-  // Téléphone uniquement : ombres 512, brume un peu plus dense (cache la distance réduite), détails plus courts. PC inchangé.
-  scene.fog.density = QUALITY.phone ? 0.00022 : 0.00014;
+  // Qualité d'origine restaurée partout (Léo-Paul : « le jeu fonctionnait très bien avec de bonne qualité »).
+  scene.fog.density = 0.00014;
   if (camera.far !== 40000) { camera.far = 40000; camera.updateProjectionMatrix(); }
-  const shadowSize = QUALITY.phone ? 512 : 1024;
+  const shadowSize = 1024;
   if (sun.shadow.mapSize.x !== shadowSize) { sun.shadow.mapSize.set(shadowSize, shadowSize); sun.shadow.map?.dispose(); sun.shadow.map = null; }
   if (!renderer.shadowMap.enabled) { renderer.shadowMap.enabled = true; scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); }
-  if (QUALITY.phone) { world?.setFenceDist?.(400, 120); world?.setDetailDist?.(90); }
-  else { world?.setFenceDist?.(700, 200); world?.setDetailDist?.(150); }   // the fences and walls within 700 m, the balconies and roof clutter of the buildings within 150 m (their base from 450 m)
+  world?.setFenceDist?.(700, 200); world?.setDetailDist?.(150);   // the fences and walls within 700 m, the balconies and roof clutter of the buildings within 150 m (their base from 450 m)
 }
 // First drive on a keyboard: say once where the controls are, then get out of the way.
 // A single short reminder per input family. Leave the street clear afterwards.
@@ -1513,7 +1512,7 @@ let loadPendingMax = 1;
   loadPendingMax = Math.max(loadPendingMax, pending);
   window.__PMD_LOAD = { pending, progress: Math.min(0.98, 1 - pending / loadPendingMax) };
   calm = !world || pending === 0 ? calm + 1 : 0;
-  const settled = calm >= 2 || performance.now() - t0 >= 25000;
+  const settled = calm >= 2 || performance.now() - t0 >= 45000; // chargement plus long demandé : on laisse la zone se construire à fond
   if (settled) warmAhead();
   if (!settled || !programs.open()) {
     // The first quiet frame has the near geometry. Draw it under cover

@@ -129,6 +129,12 @@ export function bmwSoundStart(id){
       const g=ctx.createGain(); g.gain.value=0; s.connect(f); f.connect(g); g.connect(master); s.start(); return {f,g}; };
     nodes={master,filter,engGain,oscs,gains,exhaust:mkNoise('lowpass',300),turbo:mkNoise('bandpass',1200),
       tire:mkNoise('bandpass',800),wind:mkNoise('lowpass',500)};
+    // nature sous la voiture : feuilles et brise (bruit passe-bande qui respire lentement)
+    const leaves=mkNoise('bandpass',2600); leaves.f.Q.value=0.45;
+    const lfo=ctx.createOscillator(), lfoG=ctx.createGain();
+    lfo.frequency.value=0.13; lfoG.gain.value=650; lfo.connect(lfoG); lfoG.connect(leaves.f.frequency); lfo.start();
+    const breeze=mkNoise('lowpass',420);
+    nodes.leaves=leaves; nodes.breeze=breeze; nodes.birdAt=0;
   }
   if(ctx.state==='suspended') ctx.resume();
   currentId=id;
@@ -136,7 +142,27 @@ export function bmwSoundStart(id){
 export function bmwSoundUpdate(id,car,playing){
   if(!ctx||!nodes) return;
   const t=ctx.currentTime, p=SOUND_PROFILES[id]||SOUND_PROFILES.m4c;
-  if(!playing||!car||car.onFoot){ nodes.master.gain.setTargetAtTime(0,t,0.08); return; }
+  if(!playing||!car){ nodes.master.gain.setTargetAtTime(0,t,0.08); return; }
+  // nature toujours présente en jeu, discrète, sous le moteur ; plus audible à pied / à l'arrêt
+  const spd=Math.min(1,Math.abs(car.vf||0)/40);
+  nodes.leaves.g.gain.setTargetAtTime(car.onFoot?0.030:0.016*(1-spd*0.55),t,0.4);
+  nodes.breeze.g.gain.setTargetAtTime(car.onFoot?0.020:0.011*(1-spd*0.5),t,0.4);
+  if(t>nodes.birdAt){ // petit chant d'oiseau de temps en temps, très discret
+    nodes.birdAt=t+4+Math.random()*7;
+    const o=ctx.createOscillator(),g=ctx.createGain(),f0=2400+Math.random()*900;
+    o.type='sine'; o.frequency.setValueAtTime(f0,t);
+    o.frequency.exponentialRampToValueAtTime(f0*1.35,t+0.09);
+    o.frequency.exponentialRampToValueAtTime(f0*0.9,t+0.2);
+    g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(car.onFoot?0.012:0.006,t+0.04);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+0.24);
+    o.connect(g); g.connect(nodes.master); o.start(t); o.stop(t+0.3);
+  }
+  if(car.onFoot){ nodes.master.gain.setTargetAtTime(0.55,t,0.1);
+    nodes.engGain.gain.setTargetAtTime(0,t,0.08);
+    nodes.gains.forEach(g=>g.gain.setTargetAtTime(0,t,0.08));
+    nodes.exhaust.g.gain.setTargetAtTime(0,t,0.08); nodes.turbo.g.gain.setTargetAtTime(0,t,0.08);
+    nodes.tire.g.gain.setTargetAtTime(0,t,0.08); nodes.wind.g.gain.setTargetAtTime(0,t,0.1);
+    return; }
   const pr=soundParamsFor(p,{rpm:car.rpm??0.12,load:car.thr??0,speedFrac:Math.min(1,Math.abs(car.vf||0)/69.4),
     slip:Math.abs(car.slip||0),boosting:!!car.nosOn,braking:!!car.braking});
   nodes.master.gain.setTargetAtTime(0.55,t,0.1);
