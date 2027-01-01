@@ -1,0 +1,209 @@
+/* Mobile layout, touch controls and the rotate-your-phone prompt. Owned by the mobile work.
+   Everything is scoped to html.touch (set by mobile.js on a coarse pointer, ?touch, or the first touch). */
+
+/* Overlay and controls do not exist for mouse users. */
+.tc, .rot { display: none; }
+
+html.touch, html.touch body {
+  /* sized by inset 0 alone, like the 3D view, the HUD and the probe of src/core/viewport.js: a width of 100% or a height of 100dvh is the page's nominal size, which Chrome on an
+     iPhone sets short of the notch side while it draws the page across it, and this box clipped the HUD and the pads at that shorter width */
+  position: fixed; inset: 0; width: auto; height: auto;
+  overflow: hidden; overscroll-behavior: none;
+  touch-action: none;
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+html.touch canvas#view { touch-action: none; }
+
+html.touch .tc {
+  --pad: calc(clamp(64px, 25vh, 108px) * var(--tk, 1));   /* --tk: the touch screen's UI a little smaller (src/core/viewport.js TOUCH_K) */
+  --edge-l: max(10px, env(safe-area-inset-left));
+  --edge-r: max(10px, env(safe-area-inset-right));
+  --edge-b: max(10px, env(safe-area-inset-bottom));
+  display: block; position: fixed; inset: 0; z-index: 45; pointer-events: none;   /* over the balloons (40), under the HUD zones (50) */
+}
+.tc * { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.tc-steer, .tc-drive { will-change: opacity; }   /* each group of pads a small layer of its own for the compositor, not one as wide as the screen between the two (src/ui.css, .hz) */
+
+/* pads: the transparent border enlarges the hit area, so neighbouring pads touch and a slide never falls in a gap */
+.tc .pad {
+  position: absolute; pointer-events: auto; box-sizing: border-box;
+  border: 5px solid transparent; background-clip: padding-box;
+  background-color: rgba(255,255,255,.09);   /* see-through: the street shows behind the pads */
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,.34), 0 2px 8px rgba(0,0,0,.1);
+  border-radius: 22px; color: #fff;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  transition: background-color .06s;
+}
+.tc .pad.on { background-color: rgba(255,255,255,.34); }
+.tc .pad i { display: block; width: 44%; max-width: 54px; }
+.tc svg { width: 100%; height: auto; display: block; fill: none; stroke: currentColor; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)); }
+.tc .pad b { font: 800 10px/1 system-ui, -apple-system, sans-serif; letter-spacing: .08em; text-shadow: 0 1px 2px rgba(0,0,0,.55); }
+
+.tc-steer .pad { bottom: var(--edge-b); width: calc(var(--pad) * 1.05); height: calc(var(--pad) * 1.3); }
+.tc-steer .p-left { left: var(--edge-l); }
+.tc-steer .p-right { left: calc(var(--edge-l) + var(--pad) * 1.05); }
+
+/* The thumb sits in the middle of the same footprint as the two arrows.
+   Only the thumb moves. The invisible sides keep the original pad hit area. */
+.tc .p-stick, .tc.joystick .tc-steer .pad { display: none; }
+.tc.joystick .p-stick {
+  position: absolute; display: grid; place-items: center; pointer-events: auto;
+  bottom: calc(var(--edge-b) + var(--pad) * .01); left: calc(var(--edge-l) + var(--pad) * .41);
+  width: calc(var(--pad) * 1.28); aspect-ratio: 1; border-radius: 50%;
+  color: rgba(255,255,255,.84); background: rgba(17,8,13,.27);
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,.42), 0 2px 8px rgba(0,0,0,.14);
+}
+.tc.joystick .p-stick::before {
+  content: ''; position: absolute; inset: 0 -31%; border-radius: 22px;
+}
+.p-stick > * { position: absolute; pointer-events: none; }
+.tc .p-stick svg { stroke-width: 4; }
+html:not(.pd-foot) .p-stick .stick-vertical { display: none; }
+.stick-thumb {
+  width: 36%; aspect-ratio: 1; border-radius: 50%; background: rgba(255,255,255,.58);
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,.9), 0 2px 6px rgba(0,0,0,.28);
+  transition: transform .11s ease-out;
+}
+.p-stick.on .stick-thumb { background: #f48fbc; transition: none; }
+@media (prefers-reduced-motion: reduce) { .stick-thumb { transition: none; } }
+
+.tc-drive .p-gas { right: var(--edge-r); bottom: var(--edge-b); width: calc(var(--pad) * 1.05); height: calc(var(--pad) * 1.6); background-color: rgba(120,230,140,.14); }
+.tc-drive .p-gas.on { background-color: rgba(120,230,140,.42); }
+.tc-drive .p-brake { right: calc(var(--edge-r) + var(--pad) * 1.05); bottom: var(--edge-b); width: calc(var(--pad) * .95); height: calc(var(--pad) * .95); background-color: rgba(255,120,110,.13); }
+.tc-drive .p-brake.on { background-color: rgba(255,120,110,.4); }
+.tc-drive .p-nos { right: var(--edge-r); bottom: calc(var(--edge-b) + var(--pad) * 1.6); width: calc(var(--pad) * 1.05); height: calc(var(--pad) * .72); background-color: rgba(90,170,255,.15); }
+.tc-drive .p-nos.on { background-color: rgba(120,200,255,.45); }
+.tc-drive .p-nos i { width: 28%; }
+.tc-drive .p-brake i { width: 34%; }
+.tc-drive .p-jump { right: var(--edge-r); bottom: calc(var(--edge-b) + var(--pad) * 1.6); width: calc(var(--pad) * 1.05); height: calc(var(--pad) * .72); }
+.tc-drive .p-jump i { width: 28%; }
+/* on foot: CURRI (run) above the forward pad, where the nitro is; SAUTA beside it, above the vehicle button; CAFUḌḌA over the arrows, under the left thumb (the owner, 6 Dec 2026) */
+.tc-drive .p-run { right: var(--edge-r); bottom: calc(var(--edge-b) + var(--pad) * 1.6); width: calc(var(--pad) * 1.05); height: calc(var(--pad) * .72); background-color: rgba(120,230,140,.1); }
+.tc-drive .p-run.on { background-color: rgba(120,230,140,.42); }
+.tc-drive .p-run i { width: 30%; }
+html.pd-foot .tc-drive .p-jump { right: calc(var(--edge-r) + var(--pad) * 1.05); width: calc(var(--pad) * .95); }
+
+/* rotate-your-phone prompt: only in portrait on touch devices. The game's own look: near-black with the rosanero ring, condensed capitals, one card for the in-app browser hint */
+html.touch .rot, .rot[data-early] {
+  display: none; position: fixed; inset: 0; z-index: 1000; box-sizing: border-box; overflow: hidden;
+  padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  background: radial-gradient(130% 70% at 50% 24%, #3a1a2c 0%, #170c12 55%, #0b0709 100%); color: #fff; text-align: center;
+  flex-direction: column; align-items: center; justify-content: center; gap: clamp(8px, 1.9vh, 16px);
+  touch-action: none;
+}
+@media (orientation: portrait) { html.touch .rot, .rot[data-early] { display: flex; } }
+.rot[hidden] { display: none !important; }
+.rot-ring { position: relative; flex: none; width: clamp(112px, 36vw, 160px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; margin-bottom: clamp(4px, 1.6vh, 14px);
+  background: rgba(232,85,154,.13); box-shadow: inset 0 0 0 2px rgba(245,169,201,.6), 0 0 44px rgba(232,85,154,.28); }
+.rot-arc { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #f06fae; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.rot-phone { width: 40%; height: 40%; fill: rgba(11,7,9,.55); stroke: #fff; stroke-width: 2.8; stroke-linecap: round; transform-origin: 50% 50%; animation: rot-turn 2.8s ease-in-out infinite; }
+.rot-t { max-width: 11em; text-wrap: balance; font: 700 clamp(26px, 8.4vw, 40px)/1.02 var(--pd-cond, 'Arial Narrow', system-ui, sans-serif); letter-spacing: .05em; text-transform: uppercase; text-shadow: 0 0 18px rgba(232,85,154,.55); }
+.rot-card { position: relative; box-sizing: border-box; width: min(100%, 380px); margin-top: clamp(10px, 3.4vh, 28px); padding: 12px 14px 12px 46px; border-radius: 8px; text-align: left;
+  background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1.5px rgba(245,169,201,.38); }
+.rot-card i { position: absolute; left: 14px; top: 13px; width: 22px; height: 22px; border-radius: 50%; background: #e8559a; color: #fff; font: 700 15px/22px Georgia, serif; text-align: center; }
+.rot-card p { margin: 0; font: 500 clamp(12.5px, 3.5vw, 15px)/1.4 var(--pd-sans, system-ui, -apple-system, sans-serif); text-wrap: pretty; }
+.rot-it { color: #fff; }
+@keyframes rot-turn { 0%, 14% { transform: rotate(0); } 54%, 86% { transform: rotate(-90deg); } 100% { transform: rotate(0); } }
+@media (max-height: 640px) { .rot-ring { width: clamp(88px, 24vw, 120px); } .rot-card { margin-top: 6px; padding-top: 9px; padding-bottom: 9px; } .rot-card p { font-size: 12px; } }
+
+/* Nitro bar (created by vehicle.js): bottom centre on desktop, above the speed readout on phones */
+.nosbar { position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%); width: min(240px, 36vw); display: flex; align-items: center; gap: 8px; pointer-events: none; z-index: 5; }
+.nosbar[hidden] { display: none; }
+.nosbar-l { font: 800 11px/1 system-ui, -apple-system, sans-serif; letter-spacing: .12em; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
+.nosbar-t { flex: 1; height: 9px; border-radius: 5px; background: rgba(0,0,0,.4); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.7); overflow: hidden; display: block; }
+.nosbar-t i { display: block; height: 100%; width: 100%; transform-origin: left; transform: scaleX(0); background: linear-gradient(90deg, #2b7bff, #5fe0ff); }
+.nosbar-t { position: relative; }
+.nosbar-t b { position: absolute; left: 0; top: 0; display: block; height: 100%; width: 100%; transform-origin: left; transform: scaleX(0); background: linear-gradient(90deg, #ffd34d, #fff1b0); }
+.nosbar.over .nosbar-t { box-shadow: inset 0 0 0 1.5px #ffe27a, 0 0 10px 2px rgba(255,200,60,.7); }
+.nosbar.over .nosbar-l { color: #ffe27a; }
+.nosbar.on .nosbar-t { box-shadow: inset 0 0 0 1.5px #fff, 0 0 10px 2px rgba(95,224,255,.75); }
+.nosbar.on .nosbar-t i { background: linear-gradient(90deg, #7fd6ff, #fff); }
+.nosbar.low .nosbar-t i { background: #c6473b; }
+.nosbar.full .nosbar-t { box-shadow: inset 0 0 0 1.5px #bff1ff, 0 0 8px rgba(95,224,255,.6); }
+.nosbar.charge .nosbar-t i { background: linear-gradient(90deg, #2b7bff, #f5a9c9); }
+@media (orientation: landscape) {
+  html.touch .nosbar { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 52px); width: min(160px, 24vw); }
+  html.touch .nosbar-l { font-size: 9px; }
+  html.touch .nosbar-t { height: 7px; }
+}
+
+/* ACCHIANA (fly) pad: only with the wings fitted (html.pd-wings, set by vehicle.js); a hold pad like the others, left of the handbrake pad */
+.tc .p-fly { display: none; }
+html.pd-wings .tc .p-fly { display: flex; right: calc(var(--edge-r) + var(--pad) * 2.05); bottom: var(--edge-b); width: calc(var(--pad) * .95); height: calc(var(--pad) * 1.3); background-color: rgba(150,200,255,.15); }
+html.pd-wings .tc .p-fly.on { background-color: rgba(190,225,255,.45); }
+.tc .p-fly i { width: 40%; }
+.tc .p-fly b { font: 700 clamp(9px, calc(var(--pad) * .15), 12px)/1 var(--pd-cond); letter-spacing: .025em; }
+/* CLACSON (horn) pad, left of the NOS pad */
+.tc-drive .p-horn { right: calc(var(--edge-r) + var(--pad) * 1.05); bottom: calc(var(--edge-b) + var(--pad) * 1.6); width: calc(var(--pad) * .95); height: calc(var(--pad) * .72); background-color: rgba(232,85,154,.14); }
+.tc-drive .p-horn.on { background-color: rgba(245,169,201,.45); }
+.tc-drive .p-horn i { width: 34%; }
+.tc-drive .p-horn b { font-size: clamp(7.5px, calc(var(--pad) * .125), 11px); letter-spacing: 0; }
+/* Scinni from the vehicle is hidden in flight. Give that space to the air
+   brake so one thumb can slide directly between braking and descending. */
+.tc-drive .p-horn.air-brake {
+  bottom: calc(var(--edge-b) + var(--pad) * .95); height: calc(var(--pad) * 1.37);
+  background-color: rgba(255,120,110,.16);
+}
+.tc-drive .p-horn.air-brake.on { background-color: rgba(255,120,110,.42); }
+.tc-drive .p-horn.air-brake i { width: 40%; }
+.tc-drive .p-horn.air-brake b { font-size: 10px; }
+.tc-drive .p-horn.air-brake ~ .tp-exit { visibility: hidden; }
+.tc-drive .p-brake.descend { background-color: rgba(150,200,255,.15); }
+.tc-drive .p-brake.descend.on { background-color: rgba(190,225,255,.45); }
+
+/* On foot (html.pd-foot, src/main.js): walk forward and back on the drive pads, CURRI (run) where the nitro was, SAUTA where the horn was, CAFUḌḌA over the arrows. */
+.tc :is(.p-jump, .p-run), html.pd-foot .tc :is(.p-nos, .p-horn, .p-fly) { display: none; }
+html.pd-foot .tc :is(.p-jump, .p-run) { display: flex; }
+html.pd-foot .tc :is(.p-gas, .p-brake) b { display: none; }
+
+/* main.js's own buttons among the pads (mobile.js adopt()), in the pads' look. The space above the brake holds one of them: get out (only while it can be done, so never
+   at speed), get in, steal, or else call the vehicle. */
+.tc .tp { position: absolute; pointer-events: auto; box-sizing: border-box; margin: 0; padding: 0 2px; min-width: 0; min-height: 0; border: 5px solid transparent; border-radius: 22px;
+  background: rgba(255,255,255,.09) padding-box; box-shadow: inset 0 0 0 2px rgba(255,255,255,.34), 0 2px 8px rgba(0,0,0,.1); color: #fff;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-align: center;
+  font: 800 10px/1.1 system-ui, -apple-system, sans-serif; letter-spacing: .08em; text-transform: uppercase; text-shadow: 0 1px 2px rgba(0,0,0,.55); }
+.tc .tp[hidden] { display: none; }
+.tc .tp:active { background-color: rgba(255,255,255,.34); transform: none; }
+.tc .tp::before { content: ''; flex: none; width: 22px; height: 22px; background: currentColor; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)); }
+.tc .tp .pd-nokey, .tc .tp .pd-nokey + span { margin: 0; }
+.tc .tp .pd-nokey { display: none; }
+.tc :is(.tp-exit, .tp-steal, .tp-call) { right: calc(var(--edge-r) + var(--pad) * 1.05); bottom: calc(var(--edge-b) + var(--pad) * .95); width: calc(var(--pad) * .95); height: calc(var(--pad) * .65); }
+.tc .tp-punch { left: var(--edge-l); bottom: calc(var(--edge-b) + var(--pad) * 1.3); width: calc(var(--pad) * 2.1); height: calc(var(--pad) * .72); }   /* over the arrows (the owner, 6 Dec 2026) */
+.tc .tp-exit { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='black' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 7H9v34h11M19 24h22M32 15l9 9-9 9'/%3E%3C/svg%3E"); }
+.tc .tp-exit:disabled { visibility: hidden; }
+html.pd-foot .tc .tp-exit, .tc .tp-steal { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='black' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M28 7h11v34H28M6 24h24M21 15l9 9-9 9'/%3E%3C/svg%3E"); }
+.tc .tp-call { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='black' stroke-width='4.5' stroke-linejoin='round'%3E%3Cpath d='M13 7h8l4 10-6 4c3 6 7 10 13 13l4-6 9 4v8c-20 3-35-13-32-33z'/%3E%3C/svg%3E"); }
+.tc .tp-punch { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='black' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 22h28v11l-7 9H18l-8-9zM14 22v-9M21 22V9M28 22V9M35 22v-9'/%3E%3C/svg%3E"); }
+/* the steal prompt (src/ui/vehicle-prompt.js) as a pad: the verb and the vehicle */
+.tc .pd-context.tp { transition: none; opacity: 1; display: none; border-color: transparent; }
+.tc .pd-context.tp.is-visible { display: flex; }
+.tc .pd-context.tp .pd-context-copy { flex: none; display: grid; gap: 1px; justify-items: center; max-width: 100%; }
+.tc .pd-context.tp strong { font: inherit; }
+.tc .pd-context.tp small { color: #fff; font: 700 8px/1.1 system-ui, sans-serif; max-width: 100%; }
+.tc .pd-context.tp :is(.pd-context-arrow, kbd, .pdk) { display: none; }
+/* one at a time in that space: your own vehicle first, then one to steal, then the call */
+.tc .tp-exit:not([hidden]) ~ .tp-steal, .tc .tp-exit:not([hidden]) ~ .tp-call, .tc .tp-steal.is-visible ~ .tp-call { display: none; }
+html.touch .pd-jump { display: none; }   /* the SALTA pad */
+/* with a controller in use the pads go (src/ui/gamepad.js), the buttons stay */
+html.touch.pd-gp .tc { display: block !important; }
+html.pd-gp .tc .tc-steer, html.pd-gp .tc .pad { display: none !important; }
+
+/* An iPhone tab held sideways (src/ui/swipe-full.js): the page is taller than the screen so that one swipe up scrolls it and the browser's bar slides away. Every layer of the
+   game is fixed over the page, so nothing moves; only the sheet lets a finger scroll. */
+html.pd-swipe, html.pd-swipe body { position: static; inset: auto; height: auto; overflow: visible; touch-action: pan-y; }
+html.pd-swipe body { min-height: 300vh; }
+html.pd-swipe body > :not(.swf) { touch-action: none; }
+.swf { position: fixed; inset: 0; z-index: 1002; display: flex; align-items: center; justify-content: center; touch-action: pan-y;
+  background: rgba(11, 7, 9, .86); color: #fff; font-family: system-ui, -apple-system, sans-serif; -webkit-user-select: none; user-select: none; }
+.swf[hidden] { display: none; }
+.swf-in { max-width: min(80vw, 510px); text-wrap: balance; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; text-align: center; }
+.swf-arrow { width: 44px; height: 58px; fill: none; stroke: #f5a9c9; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; animation: swf-up 1.2s ease-in-out infinite; }
+.swf-t { font-size: clamp(16px, 5vh, 26px); font-weight: 800; letter-spacing: .02em; text-transform: uppercase; text-shadow: 0 2px 0 #e8559a; }
+.swf-s { font-size: 15px; font-weight: 600; opacity: .85; }
+.swf-no { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); padding: 9px 14px; border-radius: 10px;
+  border: 1px solid rgba(255,255,255,.45); background: rgba(11, 7, 9, .6); color: #fff; font: 600 13px/1 system-ui, -apple-system, sans-serif; touch-action: none; }
+@keyframes swf-up { 0% { transform: translateY(14px); opacity: 0; } 35% { opacity: 1; } 100% { transform: translateY(-14px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .swf-arrow { animation: none; } }
+/* Chrome on an iPhone draws the page under the notch side but keeps the game's box off it (its own frame, not ours to move): that strip showed the page's pale sky colour */
+html.pd-itab, html.pd-itab body { background: #0b0709; }
