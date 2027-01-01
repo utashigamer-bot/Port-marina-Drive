@@ -22,6 +22,7 @@ import { drawIcon, ICON_COLOR, drawPlacePin } from './map-icons.js';   // the sa
 import { vp } from '../core/viewport.js';
 import { SUCA_TAGS } from '../progress/suca-tags.js';   // the 800 wall tags (src/progress/suca.js), shown on demand   // the quarter that has its eyes on you, filled (the same as on the minimap)
 import { assetUrl } from '../core/asset-url.js';
+import { PHONE } from '../core/phone.js';   // Port Marina Drive : carte allégée en mémoire sur téléphone (crash iPhone à l'ouverture)
 const ASSET = assetUrl('ui/startmap.json');
 const CELL = 1000;                     // metres per road/area cell
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -114,7 +115,7 @@ export function createStartMap({ host, world, D, spots, quarters, getLang, getCa
   }
   // Hillshade of the far terrain grid, bicubic-upsampled 3x so the 100 m cells do not show, built in slices (a few ms per frame).
   function buildTerrain(far) {
-    const U = 3, nx = far.nx, nz = far.nz, W2 = (nx - 1) * U + 1, H2 = (nz - 1) * U + 1, cell = far.s / U, src = far.h;
+    const U = PHONE ? 1 : 3, nx = far.nx, nz = far.nz, W2 = (nx - 1) * U + 1, H2 = (nz - 1) * U + 1, cell = far.s / U, src = far.h;
     const wt = [0, 1, 2].map(i => { const t = i / U; return [(-t * t * t + 2 * t * t - t) / 2, (3 * t * t * t - 5 * t * t + 2) / 2, (-3 * t * t * t + 4 * t * t + t) / 2, (t * t * t - t * t) / 2]; });
     const tmp = new Float32Array(W2 * nz), hh = new Float32Array(W2 * H2), out = new ImageData(W2, H2);
     const s = (ix, iz) => src[clamp(iz, 0, nz - 1) * nx + clamp(ix, 0, nx - 1)];
@@ -200,24 +201,30 @@ export function createStartMap({ host, world, D, spots, quarters, getLang, getCa
       for (let i = 0; i < n; i++) { const v = Math.sqrt(a[i]); if (v < 0.02) continue; const o = i * 4; d[o] = C.haze[0]; d[o + 1] = C.haze[1]; d[o + 2] = C.haze[2]; d[o + 3] = Math.round(v * 0.62 * 255); }
       c.getContext('2d').putImageData(id, 0, 0); built = { c, x: b.x0, z: b.z0, w: b.nx * b.s, h: b.nz * b.s };
       dirty = true; schedule();
-      setTimeout(centroBuildings, 300);
+      if (!PHONE) setTimeout(centroBuildings, 300);
     }).catch(e => { loading = false; console.warn('[startmap] data', e); });
   }
   // At street scale, drawing every one of the centre's 5,775 footprints
   // for a view of Mondello is wasteful. Keep complete buildings together
   // and check the true extents of each batch, including cross-tile walls.
   const blocks = new Map();
+  let bldIndex = 0;
   function centroBuildings() {
+    // Téléphone : construction par tranches (600 bâtiments/frame) et
+    // seulement quand on zoome assez pour les voir. Avant, les 5 775
+    // empreintes étaient construites d'un bloc à l'ouverture de la carte,
+    // en plus du monde 3D plein qualité : pic mémoire, crash iPhone.
     if (haveBld || !D || !D.buildings) return;
-    for (const b of D.buildings) {
-      const p = b.p; if (!p || p.length < 6) continue;
+    const list = D.buildings, end = PHONE ? Math.min(list.length, bldIndex + 600) : list.length;
+    for (; bldIndex < end; bldIndex++) {
+      const b = list[bldIndex], p = b.p; if (!p || p.length < 6) continue;
       const key = ckey(Math.floor(p[0] / 250), Math.floor(p[1] / 250));
       let c = blocks.get(key);
       if (!c) blocks.set(key, c = { ...bounds(), path: new Path2D() });
       for (let i = 0; i < p.length; i += 2) extend(c, p[i], p[i+1]);
       footprint(c.path, b);
     }
-    haveBld = true;
+    if (bldIndex >= list.length) haveBld = true;
   }
 
   // ---------- view ----------
@@ -244,7 +251,7 @@ export function createStartMap({ host, world, D, spots, quarters, getLang, getCa
   let toolsLeft = 0, toolsBottom = 0;
   function resize() {
     if (!host.offsetWidth) return;   // (W and H are in the menu's own pixels, the virtual screen of src/core/viewport.js: pointer offsets and the popups are in them; the canvas has the real pixels)
-    dpr = Math.min(devicePixelRatio || 1, 2) * vp.z; W = host.offsetWidth; H = host.offsetHeight;
+    dpr = Math.min(devicePixelRatio || 1, PHONE ? 1 : 2) * vp.z; W = host.offsetWidth; H = host.offsetHeight;   // téléphone : canvas carte 4x plus léger, le jeu 3D garde sa qualité
     toolsLeft = bar.offsetLeft; toolsBottom = bar.offsetTop + bar.offsetHeight;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); limits();
     if (sel) measurePop();
@@ -519,7 +526,7 @@ export function createStartMap({ host, world, D, spots, quarters, getLang, getCa
   }
 
   // ---------- ready: coast, hillshade, roads and areas, the centro's footprints all built ----------
-  const isReady = () => !!M && !terrainJob && !!data && (haveBld || !D || !D.buildings);
+  const isReady = () => !!M && !terrainJob && !!data && (PHONE || haveBld || !D || !D.buildings);   // téléphone : les empreintes arrivent après, la carte s'ouvre sans attendre
   // whenReady(maxMs): builds what is missing with a bigger budget per frame (the screen is covered by the checkerboard meanwhile) and resolves when the map can open whole, or after maxMs
   function whenReady(maxMs = 4000) {
     const t0 = performance.now();
@@ -528,7 +535,7 @@ export function createStartMap({ host, world, D, spots, quarters, getLang, getCa
         if (!M) prepManifest();
         if (M && !data) load();
         if (terrainJob && terrainJob(24)) terrainJob = null;
-        if (data && !haveBld) centroBuildings();
+        if (data && !haveBld && !PHONE) centroBuildings();
         if (isReady() || performance.now() - t0 > maxMs) { dirty = true; res(isReady()); return; }
         requestAnimationFrame(step);
       };
@@ -543,12 +550,12 @@ export function createStartMap({ host, world, D, spots, quarters, getLang, getCa
     if (!M) prepManifest();
     if (terrainJob && terrainJob(5)) { terrainJob = null; dirty = true; }
     if (M && !data) load();
-    if (data && !haveBld) centroBuildings();
+    if (data && !haveBld && (!PHONE || k > 0.18)) { centroBuildings(); dirty = true; }
     if (dirty) draw();
     if (cv.style.opacity === '0' && isReady()) cv.style.opacity = '';   // the first frame with everything drawn
     placePop();
     if (drawSel()) schedule();   // the chosen pin keeps hopping while it is chosen
-    if (terrainJob || !M || !data || !isReady()) schedule();
+    if (terrainJob || !M || !data || !isReady() || (PHONE && !haveBld && k > 0.18)) schedule();
   }
 
   // ---------- popup ----------

@@ -7,10 +7,24 @@ import { GLTFLoader } from '../vendor/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../vendor/addons/libs-meshopt.js';
 import { bmwSoundStart, bmwSoundUpdate, bmwHorn } from './bmw-sound.js';
 
+// Données constructeur indicatives (versions de référence, vérifiées le 2027-01-01) :
+// M4 Competition 510 ch/650 Nm/3,9 s, M3 480 ch/550 Nm/4,2 s, X5 M Competition 625 ch/750 Nm/3,9 s.
 const CARS = [
-  { id: 'm4c', name: 'BMW M4 Competition', short: 'M4 Competition', file: 'models/bmw-m4-competition.glb', L: 4.80, credit: 'SRT Performance (CC BY 4.0)' },
-  { id: 'm3', name: 'BMW M3', short: 'M3', file: 'models/bmw-m3.glb', L: 4.80, credit: 'Black Snow (CC BY 4.0)' },
-  { id: 'x5m', name: 'BMW X5 M Competition', short: 'X5 M Competition', file: 'models/bmw-x5.glb', L: 4.94, credit: 'David_Holiday (CC BY 4.0)' },
+  { id: 'm4c', name: 'BMW M4 Competition', short: 'M4 Competition', file: 'models/bmw-m4-competition.glb', L: 4.80, credit: 'SRT Performance (CC BY 4.0)',
+    cat: 'Coupé sport', tag: 'Le coupé M, précis et joueur', bg: 'assets/ui/slide-m4-nuit.jpg',
+    power: '510 ch', torque: '650 Nm', accel: '3,9 s', top: '250 km/h', engine: '6 cylindres en ligne 3,0 L biturbo (S58)',
+    gearbox: 'Automatique M 8 rapports', drive: 'Propulsion', weight: '≈ 1 725 kg', seats: '4 places',
+    bars: { Vitesse: 92, Accélération: 94, 'Tenue de route': 96 } },
+  { id: 'm3', name: 'BMW M3', short: 'M3', file: 'models/bmw-m3.glb', L: 4.80, credit: 'Black Snow (CC BY 4.0)',
+    cat: 'Berline sport', tag: 'La berline M, équilibrée au quotidien', bg: 'assets/ui/slide-m3-cote.jpg',
+    power: '480 ch', torque: '550 Nm', accel: '4,2 s', top: '250 km/h', engine: '6 cylindres en ligne 3,0 L biturbo (S58)',
+    gearbox: 'Manuelle 6 rapports', drive: 'Propulsion', weight: '≈ 1 705 kg', seats: '5 places',
+    bars: { Vitesse: 88, Accélération: 88, 'Tenue de route': 93 } },
+  { id: 'x5m', name: 'BMW X5 M Competition', short: 'X5 M Competition', file: 'models/bmw-x5.glb', L: 4.94, credit: 'David_Holiday (CC BY 4.0)',
+    cat: 'SUV haute performance', tag: 'Le SUV M, le V8 qui pousse fort', bg: 'assets/ui/slide-x5-port.jpg',
+    power: '625 ch', torque: '750 Nm', accel: '3,9 s', top: '250 km/h', engine: 'V8 4,4 L biturbo',
+    gearbox: 'Automatique M 8 rapports', drive: 'Transmission intégrale M xDrive', weight: '≈ 2 475 kg', seats: '5 places',
+    bars: { Vitesse: 90, Accélération: 94, 'Tenue de route': 84 } },
 ];
 let selected = localStorage.getItem('pmd-bmw') || 'm4c';
 if (!CARS.some(c => c.id === selected)) selected = 'm4c';
@@ -120,12 +134,14 @@ async function attach() {
   const rig = window.__PMD?.vehicle?.rig;
   if (!rig?.root) return;
   if (attachedRoot === rig.root && attachedCar === selected && bmwGroup?.parent === rig.root) return;
+  const want = selected; // si la sélection change pendant le chargement, ne pas poser l'ancienne voiture
   try {
-    const model = await loadCar(car());
+    const model = await loadCar(CARS.find(c => c.id === want));
+    if (want !== selected) return attach();
     if (bmwGroup?.parent) bmwGroup.parent.remove(bmwGroup);
     for (const child of [...rig.root.children]) if (child !== model) child.visible = false;
     rig.root.add(model);
-    bmwGroup = model; attachedRoot = rig.root; attachedCar = selected;
+    bmwGroup = model; attachedRoot = rig.root; attachedCar = want;
     setStatus(car().name + ' prête');
   } catch (e) { setStatus('BMW non chargée : ' + e.message); }
 }
@@ -213,6 +229,50 @@ body.pmd-playing #pmd-hud{display:block}
  font-size:17px;cursor:pointer}
 @media(max-width:700px){#pmd-hud .objectif{display:none}#pmd .panel{padding:16px}}
 @media(max-height:500px){#pmd canvas.preview{height:40vh}#pmd h1{font-size:28px}#pmd .panel{padding:12px 16px}#pmd .sub{margin:4px 0 8px}#pmd .cars{margin:10px 0}}
+/* sélection plein écran (2027-01-01) : fond image de la voiture, aperçu qui tourne, fiche détaillée */
+#pmd-home{padding:0;background:#05070a}
+#pmd-home .sel-bg{position:absolute;inset:0;background:center/cover no-repeat;opacity:.5;transition:opacity .5s}
+#pmd-home .sel-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,7,10,.88) 0%,rgba(5,7,10,.55) 46%,rgba(5,7,10,.25) 70%,rgba(5,7,10,.72) 100%),linear-gradient(0deg,rgba(5,7,10,.88),transparent 42%)}
+#pmd-home .sel-wrap{position:relative;width:100%;height:100%;display:grid;grid-template-columns:minmax(300px,1.25fr) minmax(280px,.85fr);gap:18px;padding:20px 26px;box-sizing:border-box}
+#pmd-home .sel-left{display:flex;flex-direction:column;min-width:0}
+#pmd-home .sel-brand{font:700 clamp(15px,2.6vh,21px)/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.34em;color:var(--bmw-light)}
+#pmd-home h1{font-size:clamp(34px,7.5vh,64px);margin-top:4px;text-shadow:0 4px 24px rgba(0,0,0,.8)}
+#pmd-home .sel-cat{display:inline-flex;align-self:flex-start;margin-top:8px;padding:5px 13px;border-radius:999px;background:rgba(28,105,212,.28);border:1px solid rgba(143,195,242,.65);font:700 13px 'Barlow',system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+#pmd-home .sel-tag{margin-top:8px;font-size:clamp(13px,2.2vh,17px);opacity:.94;text-shadow:0 2px 10px #000}
+#pmd-home canvas.preview{flex:1 1 0;min-height:0;height:0;margin-top:10px;border-radius:18px;background:radial-gradient(ellipse at 50% 80%,rgba(29,58,95,.72) 0,rgba(10,20,32,.55) 58%,rgba(5,7,10,.25) 100%)}
+#pmd-home .cars{margin:12px 0 0}
+#pmd-home .cars button{flex:1;padding:12px 8px;font-size:clamp(13px,2.2vh,16px)}
+#pmd-home .sel-right{display:flex;flex-direction:column;justify-content:center;min-width:0}
+#pmd-home .spec{background:rgba(5,9,15,.82);border:1px solid rgba(143,195,242,.38);border-radius:20px;padding:18px 20px;backdrop-filter:blur(10px);box-shadow:0 24px 70px rgba(0,0,0,.55)}
+#pmd-home .spec h2{margin:0 0 12px;font:700 clamp(19px,3.4vh,27px)/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase}
+#pmd-home .spec-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+#pmd-home .spec-grid small{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--bmw-light)}
+#pmd-home .spec-grid b{font:700 clamp(17px,3.2vh,25px)/1.15 'Barlow Condensed',system-ui,sans-serif}
+#pmd-home .spec-list{margin-top:12px;border-top:1px solid rgba(255,255,255,.16);padding-top:10px;display:grid;gap:6px;font-size:13.5px}
+#pmd-home .spec-list div{display:flex;justify-content:space-between;gap:14px}
+#pmd-home .spec-list span{opacity:.78}
+#pmd-home .spec-list b{text-align:right}
+#pmd-home .bars{margin-top:13px;display:grid;gap:8px}
+#pmd-home .bar-row{display:grid;grid-template-columns:118px 1fr 34px;align-items:center;gap:10px;font-size:12.5px}
+#pmd-home .bar-track{height:7px;border-radius:4px;background:rgba(255,255,255,.16);overflow:hidden}
+#pmd-home .bar-track i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--bmw-light),var(--bmw) 62%,var(--m-red));transition:width .55s ease}
+#pmd-home .spec-note{margin-top:11px;font-size:11.5px;opacity:.72}
+#pmd-home .sel-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+#pmd-home .sel-actions .play{flex:1;font-size:clamp(18px,3.4vh,23px);padding:15px 26px}
+#pmd-home .status{margin-top:9px;text-shadow:0 2px 8px #000}
+@media(max-width:760px){#pmd-home .sel-wrap{grid-template-columns:1.15fr .85fr;gap:12px;padding:14px 16px}#pmd-home .spec{padding:13px 14px}#pmd-home .spec-list{display:none}#pmd-home .bar-row{grid-template-columns:92px 1fr 30px}}
+@media(max-height:500px){#pmd-home .sel-wrap{padding:10px 18px;gap:14px}
+#pmd-home .sel-brand{font-size:12px}#pmd-home h1{font-size:32px;margin-top:2px}
+#pmd-home .sel-cat{margin-top:5px;padding:3px 10px;font-size:11px}#pmd-home .sel-tag{display:none}
+#pmd-home canvas.preview{flex:1 1 0;min-height:0;margin-top:6px}
+#pmd-home .cars{margin-top:8px}#pmd-home .cars button{padding:9px 6px;font-size:13px}
+#pmd-home .spec{padding:11px 15px}#pmd-home .spec .mstripes{margin-bottom:8px}
+#pmd-home .spec h2{font-size:18px;margin-bottom:7px}#pmd-home .spec-grid{gap:5px 12px}
+#pmd-home .spec-grid b{font-size:19px}#pmd-home .spec-list{margin-top:8px;padding-top:7px;gap:3px;font-size:12px}
+#pmd-home .bars{margin-top:8px;gap:5px}#pmd-home .bar-row{font-size:11.5px}
+#pmd-home .spec-note{display:none}#pmd-home .sel-actions{margin-top:9px}
+#pmd-home .sel-actions .play{padding:11px 20px;font-size:18px}#pmd-home .sel-actions button{padding:9px 14px}
+#pmd-home .status{margin-top:5px;font-size:12px}}
 `;
 document.head.append(style);
 
@@ -239,13 +299,33 @@ const HELP = `<table>
 
 const root = document.createElement('div'); root.id = 'pmd';
 root.innerHTML = `
-<section class="screen" id="pmd-home"><div class="panel"><div class="mstripes"></div>
-<h1>Port Marina Drive</h1><div class="sub">Tes BMW dans les rues de Palerme. Choisis ta voiture et roule.</div>
+<section class="screen" id="pmd-home"><div class="sel-bg" id="pmd-sel-bg"></div><div class="sel-shade"></div>
+<div class="sel-wrap"><div class="sel-left">
+<div class="sel-brand">PORT MARINA DRIVE · PALERME</div>
+<h1 id="pmd-sel-name"></h1><div class="sel-cat" id="pmd-sel-cat"></div>
+<div class="sel-tag" id="pmd-sel-tag"></div>
 <canvas class="preview" id="pmd-preview" width="1040" height="520"></canvas>
 <div class="cars">${CARS.map(c => `<button data-car="${c.id}" aria-pressed="${c.id === selected}">${c.short}</button>`).join('')}</div>
-<div class="row"><button class="play" id="pmd-play">Jouer</button>
+</div><div class="sel-right"><div class="spec"><div class="mstripes"></div>
+<h2>Fiche technique</h2>
+<div class="spec-grid">
+<div><small>Puissance</small><b id="sp-power"></b></div>
+<div><small>Couple</small><b id="sp-torque"></b></div>
+<div><small>0 à 100 km/h</small><b id="sp-accel"></b></div>
+<div><small>Vitesse max</small><b id="sp-top"></b></div></div>
+<div class="spec-list">
+<div><span>Moteur</span><b id="sp-engine"></b></div>
+<div><span>Boîte</span><b id="sp-gearbox"></b></div>
+<div><span>Transmission</span><b id="sp-drive"></b></div>
+<div><span>Poids</span><b id="sp-weight"></b></div>
+<div><span>Places</span><b id="sp-seats"></b></div></div>
+<div class="bars" id="pmd-sel-bars"></div>
+<div class="spec-note">Données constructeur indicatives selon version. Astuce : M ou minimap pour la carte et ton point GPS.</div>
+</div>
+<div class="sel-actions"><button class="play" id="pmd-play">Jouer</button>
 <button data-open="pmd-help">Aide</button><button data-open="pmd-credits">Crédits</button></div>
-<div class="status" id="pmd-status">Chargement de la BMW…</div></div></section>
+<div class="status" id="pmd-status">Chargement de la BMW…</div>
+</div></div></section>
 <section class="screen" id="pmd-pause"><div class="panel"><div class="mstripes"></div>
 <h1>Pause</h1><div class="sub" id="pmd-pause-car"></div>
 <div class="cars">${CARS.map(c => `<button data-car="${c.id}" aria-pressed="${c.id === selected}">${c.short}</button>`).join('')}</div>
@@ -275,6 +355,7 @@ let stack = [];
 function show(id) {
   root.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
   if (id) stack.push(id);
+  if (id === 'pmd-home') preview();
 }
 function hideAll() { root.querySelectorAll('.screen').forEach(s => s.classList.remove('on')); stack = []; }
 root.querySelectorAll('[data-open]').forEach(b => b.onclick = () => show(b.dataset.open));
@@ -283,6 +364,16 @@ function refreshCars() {
   root.querySelectorAll('[data-car]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.car === selected)));
   document.getElementById('pmd-hud-car').textContent = car().name;
   $('#pmd-pause-car').textContent = 'Voiture actuelle : ' + car().name;
+  const c = car(), set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  set('pmd-sel-name', c.name); set('pmd-sel-cat', c.cat); set('pmd-sel-tag', c.tag);
+  set('sp-power', c.power); set('sp-torque', c.torque); set('sp-accel', c.accel); set('sp-top', c.top);
+  set('sp-engine', c.engine); set('sp-gearbox', c.gearbox); set('sp-drive', c.drive);
+  set('sp-weight', c.weight); set('sp-seats', c.seats);
+  const bg = document.getElementById('pmd-sel-bg');
+  if (bg) bg.style.backgroundImage = `url('${c.bg}')`;
+  const bars = document.getElementById('pmd-sel-bars');
+  if (bars) bars.innerHTML = Object.entries(c.bars).map(([k, v]) =>
+    `<div class="bar-row"><span>${k}</span><span class="bar-track"><i style="width:${v}%"></i></span><b>${v}</b></div>`).join('');
 }
 root.querySelectorAll('[data-car]').forEach(btn => btn.onclick = () => {
   selected = btn.dataset.car; localStorage.setItem('pmd-bmw', selected);
@@ -290,19 +381,33 @@ root.querySelectorAll('[data-car]').forEach(btn => btn.onclick = () => {
 });
 refreshCars();
 
-// aperçu BMW qui tourne
+// aperçu BMW qui tourne. Son contexte WebGL est libéré quand on joue :
+// sur iPhone, un deuxième contexte + ses textures pèsent dans la mémoire
+// au moment d'ouvrir la grande carte (crash signalé le 2027-01-01).
 const canvas = $('#pmd-preview');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+let renderer = null;
 const scene = new THREE.Scene();
 scene.add(new THREE.HemisphereLight(0xffffff, 0x22344d, 2.6));
 const sun = new THREE.DirectionalLight(0xffffff, 2.6); sun.position.set(4, 6, 3); scene.add(sun);
 const camera = new THREE.PerspectiveCamera(38, 2, 0.1, 100); camera.position.set(5.6, 2.0, 5.6); camera.lookAt(0, 0.55, 0);
+function previewRenderer() {
+  if (!renderer) {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, document.documentElement.classList.contains('pmd-phone') ? 1.5 : 2));
+  }
+  return renderer;
+}
+function freePreview() {
+  if (!renderer) return;
+  try { renderer.dispose(); renderer.forceContextLoss(); } catch (e) {}
+  renderer = null;
+}
 function fitPreview() { // le buffer suit la taille CSS réelle : proportions toujours justes, mobile et PC
   const w = canvas.clientWidth, h = canvas.clientHeight;
   if (!w || !h) return;
-  if (canvas.width !== Math.round(w * renderer.getPixelRatio()) || canvas.height !== Math.round(h * renderer.getPixelRatio()))
-    renderer.setSize(w, h, false);
+  const r = previewRenderer();
+  if (canvas.width !== Math.round(w * r.getPixelRatio()) || canvas.height !== Math.round(h * r.getPixelRatio()))
+    r.setSize(w, h, false);
   const asp = w / h;
   if (Math.abs(camera.aspect - asp) > 0.001) { camera.aspect = asp; camera.updateProjectionMatrix(); }
   const d = asp < 1.6 ? 9.2 : asp < 2.4 ? 7.6 : 6.4; // recule si l'écran est étroit, la voiture entière reste visible
@@ -310,8 +415,10 @@ function fitPreview() { // le buffer suit la taille CSS réelle : proportions to
 }
 let previewModel = null;
 async function preview() {
+  const want = selected;
   try {
-    const model = (await loadCar(car())).clone(true);
+    const model = (await loadCar(CARS.find(c => c.id === want))).clone(true);
+    if (want !== selected) return preview();
     if (previewModel) scene.remove(previewModel);
     previewModel = model; scene.add(model);
   } catch (e) { setStatus('Aperçu non chargé : ' + e.message); }
@@ -319,7 +426,7 @@ async function preview() {
 preview();
 (function loop(t) {
   requestAnimationFrame(loop);
-  if (previewModel && $('#pmd-home').classList.contains('on')) { fitPreview(); previewModel.rotation.y = t * 0.00045; renderer.render(scene, camera); }
+  if (previewModel && $('#pmd-home').classList.contains('on')) { fitPreview(); previewModel.rotation.y = t * 0.00045; previewRenderer().render(scene, camera); }
 })(0);
 
 // ---------- parcours : accueil -> conduite -> pause ----------
@@ -343,7 +450,7 @@ async function startGame() {
     await new Promise(r => setTimeout(r, 700));
   }
   starting = false;
-  if (uiState() === 'play') { playing = true; document.body.classList.add('pmd-playing'); hideAll(); }
+  if (uiState() === 'play') { playing = true; document.body.classList.add('pmd-playing'); hideAll(); freePreview(); }
   else setStatus('Le départ prend du temps, réessaie dans quelques secondes.');
 }
 $('#pmd-play').onclick = startGame;
@@ -373,7 +480,7 @@ addEventListener('keydown', e => {
 setInterval(() => {
   const st = uiState();
   if (!playing && !starting && st === 'title' && !root.querySelector('.screen.on')) show('pmd-home');
-  if (st === 'play' && !playing && !starting) { playing = true; document.body.classList.add('pmd-playing'); hideAll(); }
+  if (st === 'play' && !playing && !starting) { playing = true; document.body.classList.add('pmd-playing'); hideAll(); freePreview(); }
   const raw = document.getElementById('speed')?.textContent || '0';
   const kmh = parseInt(raw, 10) || 0;
   document.getElementById('pmd-speed').textContent = kmh;
@@ -416,32 +523,41 @@ const MAP_FR = { 'Map': 'Carte', 'List': 'Liste', 'Resume': 'Fermer', 'Back': 'R
   'You are here': 'Tu es ici', 'Take me there': 'M’y conduire', 'Remove pin': 'Retirer le point', 'Your pin': 'Ton point', 'Start place': 'Point de départ', 'Zoom in': 'Zoomer', 'Zoom out': 'Dézoomer', 'Mission': 'Mission', 'Race': 'Course', 'Food': 'Nourriture', 'Landfill': 'Décharge', 'Leaves': 'Feuilles', 'Pens': 'Stylos', 'Tape': 'Cassette',
   'Tape collected': 'Cassette récupérée', 'Another player': 'Autre joueur' };
 function translateMap() {
-  const ui = document.getElementById('pd-ui'); if (!ui) return;
-  const walker = document.createTreeWalker(ui, NodeFilter.SHOW_TEXT);
-  const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
-  for (const n of nodes) {
-    const t = n.nodeValue.trim();
-    if (MAP_FR[t]) n.nodeValue = n.nodeValue.replace(t, MAP_FR[t]);
+  // Uniquement l'écran carte visible + sa barre, jamais tout #pd-ui :
+  // l'ancien balayage complet toutes les 300 ms chargeait le téléphone
+  // pendant l'ouverture de la carte.
+  const roots = [document.querySelector('#pd-ui .pd-screen.on'), document.querySelector('#pd-ui .pd-hubbar')].filter(Boolean);
+  for (const ui of roots) {
+    const walker = document.createTreeWalker(ui, NodeFilter.SHOW_TEXT);
+    const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
+    for (const n of nodes) {
+      const t = n.nodeValue.trim();
+      if (MAP_FR[t]) n.nodeValue = n.nodeValue.replace(t, MAP_FR[t]);
+    }
   }
 }
-let origMapOpen = false;
+let origMapOpen = false, lastTranslate = 0;
+function setOrigMap(open) {
+  origMapOpen = open;
+  document.body.classList.toggle('pmd-origmap', open);
+  if (open) { translateMap(); lastTranslate = performance.now(); }
+}
 setInterval(() => {
   const open = playing && screenOn() === 'start';
-  if (open !== origMapOpen) {
-    origMapOpen = open;
-    document.body.classList.toggle('pmd-origmap', open);
-    if (open) translateMap();
-  } else if (open) translateMap();
+  if (open !== origMapOpen) setOrigMap(open);
+  else if (open && performance.now() - lastTranslate > 1500) {
+    translateMap(); lastTranslate = performance.now();
+  }
 }, 300);
 addEventListener('keydown', e => {
   if (!playing || e.repeat) return;
   if (e.code === 'KeyM') {
     e.preventDefault(); e.stopImmediatePropagation();
-    if (origMapOpen) click('#pd-ui [data-do="resume"]');
+    if (origMapOpen) { click('#pd-ui [data-do="resume"]'); setOrigMap(false); }
     else dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyG', key: 'g' }));
   } else if (e.code === 'Escape' && origMapOpen) {
     e.preventDefault(); e.stopImmediatePropagation();
-    click('#pd-ui [data-do="resume"]');
+    click('#pd-ui [data-do="resume"]'); setOrigMap(false);
   }
 }, true);
 
@@ -761,16 +877,21 @@ addEventListener('keydown', e => {
 }, true);
 
 // ----- grande carte au tactile : appui sur la minimap (en haut sur téléphone) -----
+// Un seul envoi par appui : avant, touchend + click + les deux zones
+// emboîtées envoyaient « G » jusqu'à 4 fois pour un seul tap.
+let lastMapTap = 0;
 function openBigMap() {
-  if (!playing || origMapOpen) return;
+  const now = performance.now();
+  if (!playing || origMapOpen || now - lastMapTap < 900) return;
+  lastMapTap = now;
   dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyG', key: 'g' }));
 }
-for (const sel of ['#pd-mapw', '.hz-map']) {
-  const el = document.querySelector(sel);
-  if (!el) continue;
-  el.style.pointerEvents = 'auto';
-  el.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); openBigMap(); });
-  el.addEventListener('touchend', e => { e.preventDefault(); e.stopPropagation(); openBigMap(); }, { passive: false });
+{
+  const el = document.querySelector('.hz-map');
+  if (el) {
+    el.style.pointerEvents = 'auto';
+    el.addEventListener('pointerup', e => { e.preventDefault(); e.stopPropagation(); openBigMap(); });
+  }
 }
 
 // bouton Fermer la carte, tactile garanti (mobile et PC)
@@ -783,6 +904,12 @@ mcStyle.textContent = `#pmd-mapclose{display:none;position:fixed;top:14px;left:1
  box-shadow:0 8px 28px rgba(0,0,0,.55)}
 body.pmd-origmap #pmd-mapclose{display:block}`;
 document.head.append(mcStyle); document.body.append(mapCloseBtn);
-function closeBigMap() { click('#pd-ui [data-do="resume"]'); }
-mapCloseBtn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); closeBigMap(); });
-mapCloseBtn.addEventListener('touchend', e => { e.preventDefault(); e.stopPropagation(); closeBigMap(); }, { passive: false });
+let lastMapClose = 0;
+function closeBigMap() {
+  const now = performance.now();
+  if (now - lastMapClose < 900) return;
+  lastMapClose = now;
+  click('#pd-ui [data-do="resume"]');
+  setOrigMap(false); // retour jeu immédiat, sans attendre l'intervalle de surveillance
+}
+mapCloseBtn.addEventListener('pointerup', e => { e.preventDefault(); e.stopPropagation(); closeBigMap(); });
