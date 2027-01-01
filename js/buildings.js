@@ -24,6 +24,7 @@ export function createBuildings(records, {details = true} = {}) {
     if (!outer.length) continue;
     const holes=(record.holes ?? []).map(cleanRing).filter(r=>r.length);
     const spec=buildingSpec(record.tags,record.id);
+    const baseY=Number.isFinite(record.baseY)?record.baseY:0;
     const xs=outer.map(p=>p[0]), zs=outer.map(p=>p[1]);
     const x0=Math.min(...xs), x1=Math.max(...xs), z0=Math.min(...zs), z1=Math.max(...zs);
     const rect=outer.length===4 && !holes.length && outer.every(([x,z])=>(x===x0||x===x1)&&(z===z0||z===z1));
@@ -36,6 +37,7 @@ export function createBuildings(records, {details = true} = {}) {
     for (const hole of holes) shape.holes.push(new THREE.Path(hole.map(([x,z])=>new THREE.Vector2(x,-z))));
     const geo=new THREE.ExtrudeGeometry(shape,{depth:spec.wall,bevelEnabled:false,steps:1});
     geo.rotateX(-Math.PI/2);
+    geo.translate(0,baseY,0); // ancre le bâtiment sur le MNT du terrain
     const wkey=spec.color+'|'+spec.material;
     if(!wallGeos.has(wkey)) wallGeos.set(wkey,{mat:wallMaterial(spec.color,spec.material),geos:[]});
     wallGeos.get(wkey).geos.push(geo);
@@ -43,9 +45,9 @@ export function createBuildings(records, {details = true} = {}) {
 
     if (spec.gabled && rect) {
       const alongX=(x1-x0)>=(z1-z0), y=spec.wall, h=spec.roof;
-      const A=[x0,y,z0], B=[x1,y,z0], C=[x1,y,z1], D=[x0,y,z1];
-      const E=alongX?[x0,y+h,(z0+z1)/2]:[(x0+x1)/2,y+h,z0];
-      const F=alongX?[x1,y+h,(z0+z1)/2]:[(x0+x1)/2,y+h,z1];
+      const A=[x0,y+baseY,z0], B=[x1,y+baseY,z0], C=[x1,y+baseY,z1], D=[x0,y+baseY,z1];
+      const E=alongX?[x0,y+h+baseY,(z0+z1)/2]:[(x0+x1)/2,y+h+baseY,z0];
+      const F=alongX?[x1,y+h+baseY,(z0+z1)/2]:[(x0+x1)/2,y+h+baseY,z1];
       const tris=alongX?[A,E,B,B,E,F,D,C,E,C,F,E,A,D,E,B,F,C]:[A,D,E,D,F,E,B,E,C,C,E,F,A,E,B,D,C,F];
       const rg=new THREE.BufferGeometry();
       rg.setAttribute('position',new THREE.Float32BufferAttribute(tris.flat(),3)); rg.computeVertexNormals();
@@ -64,7 +66,7 @@ export function createBuildings(records, {details = true} = {}) {
         const nx=sign*dz/len, nz=-sign*dx/len, angle=Math.atan2(nx,nz);
         const cols=Math.floor((len-1)/2.8);
         const doorHere=!isHole && i===doorEdge && len>=3;
-        if (doorHere && details) doors.push(transform((ax+bx)/2+nx*0.045,1.05,(az+bz)/2+nz*0.045,angle,1,2.1));
+        if (doorHere && details) doors.push(transform((ax+bx)/2+nx*0.055,baseY+1.05,(az+bz)/2+nz*0.055,angle,0.92,2.02,0.07));
         if (!details) continue;
         for (let f=0;f<spec.floors;f++) for(let c=0;c<cols;c++) {
           const t=(c+1)/(cols+1);
@@ -72,16 +74,20 @@ export function createBuildings(records, {details = true} = {}) {
           const y=(f+0.58)*spec.wall/spec.floors;
           const h=Math.min(1.45,spec.wall/spec.floors*0.55);
           const w=Math.min(1.25,len/(cols+1)*0.55);
-          frames.push(transform(ax+t*dx+nx*0.035,y,az+t*dz+nz*0.035,angle,w+0.16,h+0.16));
-          windows.push(transform(ax+t*dx+nx*0.065,y,az+t*dz+nz*0.065,angle,w,h));
+          const wx=ax+t*dx+nx*0.045, wz=az+t*dz+nz*0.045;
+          // Cadre = 1 plan légèrement plus grand derrière la vitre (2 triangles)
+          // au lieu de 4 boîtes (48 triangles) : même lisibilité, perf N150.
+          frames.push(transform(wx,baseY+y,wz,angle,w+0.14,h+0.14));
+          windows.push(transform(ax+t*dx+nx*0.065,baseY+y,az+t*dz+nz*0.065,angle,w,h));
         }
       }
     }
   }
-  const addInstances=(matrices,color)=>{
-    if (!matrices.length) return;
-    const obj=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),new THREE.MeshStandardMaterial({color,roughness:0.35,side:THREE.DoubleSide}),matrices.length);
-    matrices.forEach((m,i)=>obj.setMatrixAt(i,m)); obj.instanceMatrix.needsUpdate=true; group.add(obj);
+  const addInstances=(matrices,color,geometry)=>{
+    if (!matrices.length) { geometry?.dispose(); return; }
+    const obj=new THREE.InstancedMesh(geometry || new THREE.PlaneGeometry(1,1),new THREE.MeshStandardMaterial({color,roughness:0.35,side:THREE.DoubleSide}),matrices.length);
+    matrices.forEach((m,i)=>obj.setMatrixAt(i,m)); obj.instanceMatrix.needsUpdate=true;
+    obj.castShadow=false; obj.receiveShadow=false; obj.userData.noShadow=true; group.add(obj);
   };
   // Fusion : 1 maillage par matériau de mur / couleur de toit, au lieu d'1 par bâtiment
   for(const {mat,geos} of wallGeos.values()){
@@ -94,7 +100,10 @@ export function createBuildings(records, {details = true} = {}) {
     if(merged){const m=new THREE.Mesh(merged,new THREE.MeshStandardMaterial({color:rcol,side:THREE.DoubleSide,roughness:0.9})); m.castShadow=true; m.receiveShadow=true; group.add(m);}
     if(merged!==geos[0]) geos.forEach(g=>g.dispose());
   }
-  addInstances(frames,0xb6aea0); addInstances(windows,0x354f60); addInstances(doors,0x604536);
+  addInstances(frames,0xb6aea0,new THREE.PlaneGeometry(1,1));
+  addInstances(windows,0x354f60,new THREE.PlaneGeometry(1,1));
+  addInstances(doors,0x604536,new THREE.BoxGeometry(1,1,1));
+  group.traverse(o=>{ if(o.isMesh && !o.userData.noShadow){o.castShadow=true;o.receiveShadow=true;} });
   return {group, counts:{windows:windows.length,doors:doors.length,wallMeshes:wallGeos.size,roofMeshes:roofGeos.size}, dispose() {
     const geometries=new Set(), materials=new Set();
     group.traverse(o=>{if(o.geometry) geometries.add(o.geometry); if(o.material) for(const m of Array.isArray(o.material)?o.material:[o.material]) materials.add(m);});

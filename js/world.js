@@ -2,7 +2,8 @@
 // Données © OpenStreetMap contributors (ODbL), récupérées via Overpass API,
 // mises en cache dans IndexedDB pour limiter les requêtes.
 import * as THREE from 'three';
-import { createBuildings } from './buildings.js?v=20270101-batiments'; // module ChatGPT intégré
+import { createBuildings } from './buildings.js?v=20270101-v030';
+import { ELEVATION_SEGMENTS, makeElevationCoordinates, flatElevationGrid, sampleElevationGrid, isValidElevationResponse } from './elevation.js?v=20270101-v030';
 
 export const CHUNK = 500;
 const OVERPASS = [
@@ -91,12 +92,13 @@ async function fetchOverpass(bbox) {
     try {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 30000);
-      const r = await fetch(url, { method: 'POST', body, signal: ctrl.signal,
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
-      clearTimeout(timer);
-      if (!r.ok) throw new Error('Overpass HTTP ' + r.status);
-      const data = await r.json();
-      return trimElements(data.elements);
+      try {
+        const r = await fetch(url, { method: 'POST', body, signal: ctrl.signal,
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+        if (!r.ok) throw new Error('Overpass HTTP ' + r.status);
+        const data = await r.json();
+        return trimElements(data.elements);
+      } finally { clearTimeout(timer); }
     } catch (err) { lastErr = err; }
   }
   throw lastErr || new Error('Overpass injoignable');
@@ -116,19 +118,32 @@ async function lavaurFallback() {
 
 // ---------- Construction géométrique (fusionnée, peu de draw calls) ----------
 class GeoBuilder {
-  constructor() { this.pos = []; this.nor = []; this.col = []; this.idx = []; this.n = 0; }
+  constructor() { this.pos = []; this.nor = []; this.col = []; this.uv = []; this.idx = []; this.n = 0; }
   quad(a, b, c, d, color, ny = 1) { // a-b-c-d en ordre, deux triangles
     const [r, g, bl] = color;
-    for (const p of [a, b, c, d]) { this.pos.push(p[0], p[1], p[2]); this.nor.push(0, ny, 0); this.col.push(r, g, bl); }
+    const cross = (p, q, r0) => {
+      const ux=q[0]-p[0], uy=q[1]-p[1], uz=q[2]-p[2];
+      const vx=r0[0]-p[0], vy=r0[1]-p[1], vz=r0[2]-p[2];
+      return [uy*vz-uz*vy, uz*vx-ux*vz, ux*vy-uy*vx];
+    };
+    const n1=cross(a,b,c), n2=cross(a,c,d);
+    if (n1[1] < 0) n1.forEach((v,i)=>n1[i]=-v);
+    if (n2[1] < 0) n2.forEach((v,i)=>n2[i]=-v);
+    let nx=n1[0]+n2[0], ny0=n1[1]+n2[1], nz=n1[2]+n2[2];
+    const nl=Math.hypot(nx,ny0,nz)||1; nx/=nl; ny0/=nl; nz/=nl;
+    for (const p of [a, b, c, d]) {
+      this.pos.push(p[0], p[1], p[2]); this.nor.push(nx, ny0 || ny, nz);
+      this.col.push(r, g, bl); this.uv.push(p[0]*0.08, p[2]*0.08);
+    }
     this.idx.push(this.n, this.n + 1, this.n + 2, this.n, this.n + 2, this.n + 3);
     this.n += 4;
   }
-  wall(a, b, h, color) { // mur vertical de a vers b, hauteur h
+  wall(a, b, h, color, baseY = 0) { // mur vertical de a vers b, hauteur h
     const [r, g, bl] = color;
     const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz) || 1;
     const nx = dz / len, nz = -dx / len;
-    const pts = [[a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], h, b[1]], [a[0], h, a[1]]];
-    for (const p of pts) { this.pos.push(p[0], p[1], p[2]); this.nor.push(nx, 0, nz); this.col.push(r, g, bl); }
+    const pts = [[a[0], baseY, a[1]], [b[0], baseY, b[1]], [b[0], baseY+h, b[1]], [a[0], baseY+h, a[1]]];
+    for (const p of pts) { this.pos.push(p[0], p[1], p[2]); this.nor.push(nx, 0, nz); this.col.push(r, g, bl); this.uv.push(p[0]*0.08, p[2]*0.08); }
     this.idx.push(this.n, this.n + 1, this.n + 2, this.n, this.n + 2, this.n + 3);
     this.n += 4;
   }
@@ -138,6 +153,7 @@ class GeoBuilder {
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
     g.setIndex(this.idx);
     const mesh = new THREE.Mesh(g, material);
     mesh.matrixAutoUpdate = false;
@@ -146,13 +162,17 @@ class GeoBuilder {
 }
 const hex = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 // Triangulation d'un polygone (concave accepté) à hauteur y, couleur unie
-function polygonFlat(builder, ring, y, color) {
+function polygonFlat(builder, ring, y, color, heightAt = null) {
   const contour = ring.map(([x, z]) => new THREE.Vector2(x, z));
   let faces;
   try { faces = THREE.ShapeUtils.triangulateShape(contour, []); } catch { return; }
   for (const f of faces) {
-    const [a, b, c] = f.map(i => ring[i]);
-    builder.quad([a[0], y, a[1]], [b[0], y, b[1]], [c[0], y, c[1]], [c[0], y, c[1]], color);
+    const pts = f.map(i => ring[i]);
+    const a=pts[0], b=pts[1], c=pts[2];
+    const ya=(heightAt ? heightAt(a[0],a[1]) : 0)+y;
+    const yb=(heightAt ? heightAt(b[0],b[1]) : 0)+y;
+    const yc=(heightAt ? heightAt(c[0],c[1]) : 0)+y;
+    builder.quad([a[0],ya,a[1]],[b[0],yb,b[1]],[c[0],yc,c[1]],[c[0],yc,c[1]],color);
   }
 }
 function hash(n) { let x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); }
@@ -193,21 +213,141 @@ export class World {
     this.seen = new Set();         // ids OSM déjà construits (anti-doublons aux bordures)
     this.colliders = { grid: new Map(), list: [], cell: 40 };
     this.roadSegs = [];            // segments de routes chargées (spawn, nom de rue)
-    this.stats = { chunks: 0, buildings: 0, roads: 0, tris: 0, fromCache: 0, fromFallback: 0 };
-    this.matGround = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    this.stats = { chunks: 0, buildings: 0, roads: 0, tris: 0, fromCache: 0, fromFallback: 0, terrainTiles: 0 };
+    this.terrain = new Map();
+    this.baseElevation = 0;
+    this.baseElevationPromise = this.fetchBaseElevation();
+    this.disposed = false;
+    this.surfaceTexture = this.createSurfaceTexture();
+    this.matGround = new THREE.MeshLambertMaterial({ vertexColors: true, map: this.surfaceTexture, side: THREE.DoubleSide });
     this.matBuilding = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    this.matTerrain = new THREE.MeshStandardMaterial({ color: 0x86a96b, map: this.surfaceTexture, roughness: 1, metalness: 0, side: THREE.DoubleSide });
     // Sol de base qui suit la voiture
     this.ground = new THREE.Mesh(new THREE.PlaneGeometry(4200, 4200),
-      new THREE.MeshLambertMaterial({ color: 0x93c46e }));
-    this.ground.rotation.x = -Math.PI / 2; this.ground.position.y = -0.05;
+      new THREE.MeshLambertMaterial({ color: 0x829e62, map: this.surfaceTexture }));
+    this.ground.rotation.x = -Math.PI / 2; this.ground.position.y = -350;
     this.ground.receiveShadow = true;
     scene.add(this.ground);
   }
 
   chunkKey(cx, cz) { return cx + ',' + cz; }
 
+  createSurfaceTexture() {
+    const size = 64, data = new Uint8Array(size * size * 4);
+    for (let y=0; y<size; y++) for (let x=0; x<size; x++) {
+      let h = Math.imul(x + 19, 374761393) ^ Math.imul(y + 47, 668265263);
+      h = Math.imul(h ^ (h >>> 13), 1274126177);
+      const value = 168 + ((h >>> 24) & 0x3f);
+      const i = (y * size + x) * 4;
+      data[i]=data[i+1]=data[i+2]=value; data[i+3]=255;
+    }
+    const texture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.magFilter = THREE.LinearFilter;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    texture.generateMipmaps = true;
+    texture.needsUpdate = true;
+    return texture;
+  }
+
+  async fetchBaseElevation() {
+    try {
+      const url = `https://api.open-meteo.com/v1/elevation?latitude=${this.geo.lat0.toFixed(6)}&longitude=${this.geo.lon0.toFixed(6)}`;
+      const response = await fetch(url, { signal: AbortSignal.timeout(12000) });
+      if (!response.ok) throw new Error('Elevation HTTP ' + response.status);
+      const data = await response.json();
+      if (!Number.isFinite(data?.elevation?.[0])) throw new Error('Altitude d’origine absente');
+      this.baseElevation = data.elevation[0];
+      return this.baseElevation;
+    } catch (error) {
+      console.warn('[OWD] altitude origine indisponible, terrain plat :', error.message);
+      this.baseElevation = 0;
+      return 0;
+    }
+  }
+
+  async loadElevationGrid(cx, cz) {
+    const base = await this.baseElevationPromise;
+    if (this.disposed) return flatElevationGrid(cx, cz, base, ELEVATION_SEGMENTS, CHUNK);
+    const cacheKey = `elevation-glo90-v1:${this.geo.lat0.toFixed(5)}:${this.geo.lon0.toFixed(5)}:${cx}:${cz}`;
+    const cached = await idb.get(cacheKey);
+    if (this.disposed) return flatElevationGrid(cx, cz, base, ELEVATION_SEGMENTS, CHUNK);
+    if (cached?.elevations?.length === (ELEVATION_SEGMENTS + 1) ** 2) {
+      this.terrain.set(this.chunkKey(cx, cz), cached);
+      this.stats.terrainTiles++;
+      return cached;
+    }
+    const gridInfo = makeElevationCoordinates(this.geo, cx, cz, ELEVATION_SEGMENTS, CHUNK);
+    const lats = gridInfo.coords.map(p => p.lat.toFixed(6)).join(',');
+    const lons = gridInfo.coords.map(p => p.lon.toFixed(6)).join(',');
+    try {
+      const url = `https://api.open-meteo.com/v1/elevation?latitude=${lats}&longitude=${lons}`;
+      const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
+      if (!response.ok) throw new Error('Elevation HTTP ' + response.status);
+      const data = await response.json();
+      if (!isValidElevationResponse(data, gridInfo.coords.length)) throw new Error('Réponse MNT incomplète');
+      const elevations = data.elevation.map(value => Number.isFinite(value) ? value : base);
+      const grid = { originX: gridInfo.originX, originZ: gridInfo.originZ, size: gridInfo.size,
+        segments: gridInfo.segments, elevations, available: true };
+      this.terrain.set(this.chunkKey(cx, cz), grid);
+      this.stats.terrainTiles++;
+      idb.set(cacheKey, grid);
+      return grid;
+    } catch (error) {
+      console.warn('[OWD] MNT indisponible pour', cx, cz, '— repli plat :', error.message);
+      const grid = flatElevationGrid(cx, cz, base, ELEVATION_SEGMENTS, CHUNK);
+      this.terrain.set(this.chunkKey(cx, cz), grid);
+      this.stats.terrainTiles++;
+      return grid;
+    }
+  }
+
+  getGroundHeight(x, z) {
+    const cx0 = Math.floor(x / CHUNK), cz0 = Math.floor(z / CHUNK);
+    let best = null, bestDistance = Infinity;
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+      const grid = this.terrain.get(this.chunkKey(cx0 + dx, cz0 + dz));
+      if (!grid) continue;
+      const minX = grid.originX, maxX = minX + grid.size;
+      const minZ = grid.originZ, maxZ = minZ + grid.size;
+      const qx = Math.max(minX, Math.min(maxX, x));
+      const qz = Math.max(minZ, Math.min(maxZ, z));
+      const distance = Math.hypot(x - qx, z - qz);
+      if (distance < bestDistance) { best = grid; bestDistance = distance; }
+    }
+    if (!best) return 0;
+    return sampleElevationGrid(best, x, z) - this.baseElevation;
+  }
+
+  makeTerrainMesh(cx, cz, grid) {
+    const divisions = 16;
+    const positions = [], indices = [], uvs = [];
+    for (let j = 0; j <= divisions; j++) {
+      const z = cz * CHUNK + (j / divisions) * CHUNK;
+      for (let i = 0; i <= divisions; i++) {
+        const x = cx * CHUNK + (i / divisions) * CHUNK;
+        positions.push(x, sampleElevationGrid(grid, x, z) - this.baseElevation, z);
+      uvs.push(x * 0.08, z * 0.08);
+      }
+    }
+    for (let j = 0; j < divisions; j++) for (let i = 0; i < divisions; i++) {
+      const a = j * (divisions + 1) + i, b = a + 1;
+      const c = a + divisions + 1, d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geometry.setIndex(indices); geometry.computeVertexNormals();
+    const mesh = new THREE.Mesh(geometry, this.matTerrain);
+    mesh.receiveShadow = true; mesh.frustumCulled = true;
+    return mesh;
+  }
+
   // Demande les chunks autour d'une position locale (rayon en chunks)
   update(px, pz, radius = 1) {
+    if (this.disposed) return { ccx: 0, ccz: 0, wanted: 0 };
     const ccx = Math.floor(px / CHUNK), ccz = Math.floor(pz / CHUNK);
     this.ground.position.x = Math.round(px / 100) * 100;
     this.ground.position.z = Math.round(pz / 100) * 100;
@@ -219,6 +359,8 @@ export class World {
         if (!this.chunks.has(key) && !this.loading.has(key))
           this.queue.push({ cx, cz, d: Math.abs(dx) + Math.abs(dz) });
       }
+    // Élimine les demandes devenues obsolètes pendant un déplacement rapide.
+    this.queue = this.queue.filter(job => Math.abs(job.cx - ccx) <= radius && Math.abs(job.cz - ccz) <= radius);
     // Décharge au loin (garde une marge d'un chunk)
     for (const [key, ch] of [...this.chunks]) {
       const [cx, cz] = key.split(',').map(Number);
@@ -231,6 +373,7 @@ export class World {
   }
 
   pump() {
+    if (this.disposed) return;
     while (this.inflight < 2 && this.queue.length) {
       const job = this.queue.shift();
       const key = this.chunkKey(job.cx, job.cz);
@@ -246,16 +389,19 @@ export class World {
     const bbox = this.geo.bboxForChunk(cx, cz);
     const cacheKey = [bbox.south, bbox.west, bbox.north, bbox.east].map(v => v.toFixed(4)).join(',');
     let elements = await idb.get(cacheKey);
+    if (this.disposed) return;
     if (elements) this.stats.fromCache++;
     if (!elements) {
       try {
         elements = await fetchOverpass(bbox);
+        if (this.disposed) return;
         idb.set(cacheKey, elements);
       } catch (err) {
         // Secours Lavaur si on est dans le secteur
         const c = this.geo.toGPS(cx * CHUNK + CHUNK / 2, cz * CHUNK + CHUNK / 2);
         if (Math.abs(c.lat - 43.699) < 0.03 && Math.abs(c.lon - 1.821) < 0.04) {
           const all = await lavaurFallback();
+          if (this.disposed) return;
           elements = all.filter(e => e.geometry.some(p =>
             p.lat >= bbox.south && p.lat <= bbox.north && p.lon >= bbox.west && p.lon <= bbox.east));
           this.stats.fromFallback++;
@@ -263,13 +409,17 @@ export class World {
         } else throw err;
       }
     }
-    this.buildChunk(cx, cz, elements);
+    const terrain = await this.loadElevationGrid(cx, cz);
+    if (this.disposed) return;
+    this.buildChunk(cx, cz, elements, terrain);
   }
 
-  buildChunk(cx, cz, elements) {
+  buildChunk(cx, cz, elements, terrain = flatElevationGrid(cx, cz, this.baseElevation)) {
+    if (this.disposed) return;
     const key = this.chunkKey(cx, cz);
     if (this.chunks.has(key)) return;
     const group = new THREE.Group();
+    group.add(this.makeTerrainMesh(cx, cz, terrain));
     const flat = new GeoBuilder();      // routes, zones, marquages
     const buildingRecords = [];         // pour le module bâtiments détaillés
     const fallbackBuildings = [];       // repli ancien rendu si le module échoue
@@ -295,9 +445,9 @@ export class World {
         if (wTag > 1 && wTag < 40) width = wTag;
         const color = hex(ROAD_COLOR[type] || 0x686f78);
         const urban = ['residential','living_street','tertiary','secondary','unclassified','pedestrian'].includes(type);
-        const yRoad = tags.bridge ? 0.55 : 0.03;
+        const yRoad = tags.bridge ? 0.55 : 0.035;
         // Trottoirs (sous la chaussée, un peu plus larges)
-        if (urban) this.ribbon(flat, pts, width + 2.4, 0.015, hex(0xb9bcc0));
+        if (urban) this.ribbon(flat, pts, width + 2.4, 0.018, hex(0xb9bcc0));
         this.ribbon(flat, pts, width, yRoad, color);
         // Marquage central pointillé
         if (width >= 5.5 && !['path','footway','cycleway','pedestrian','service','track'].includes(type))
@@ -340,19 +490,22 @@ export class World {
         if (area < 10) continue;
         this.seen.add(uid); ids.push(uid); nBuildings++;
         const h = buildingHeight(tags, uid);
+        const centerX = ring.reduce((sum,p)=>sum+p[0],0)/ring.length;
+        const centerZ = ring.reduce((sum,p)=>sum+p[1],0)/ring.length;
+        const baseY = this.getGroundHeight(centerX, centerZ);
         const base = BUILDING_COLORS[Math.floor(hash(uid) * BUILDING_COLORS.length)];
         const roof = hex(ROOF_COLORS[Math.floor(hash(uid * 3) * ROOF_COLORS.length)]);
         // Hauteur estimée par type si OSM ne la donne pas (église, hangar, maison…)
         const btags = { ...tags };
         if (!btags.height && !btags['building:levels']) btags.height = String(h);
-        buildingRecords.push({ id: uid, outer: ring, holes: [], tags: btags });
+        buildingRecords.push({ id: uid, outer: ring, holes: [], tags: btags, baseY });
         fallbackBuildings.push({ ring, h, base, roof });
         // Collisions sur les vrais murs (segments), pas une boîte englobante :
         // une boîte bloquerait les rues étroites entre bâtiments tournés.
         for (let i = 0; i < ring.length; i++) {
           const a = ring[i], b = ring[(i + 1) % ring.length];
           if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 0.5)
-            colliders.push({ seg: true, x1: a[0], z1: a[1], x2: b[0], z2: b[1], r: 0.15, y: 0, h });
+            colliders.push({ seg: true, x1: a[0], z1: a[1], x2: b[0], z2: b[1], r: 0.15, y: baseY, h });
         }
       } else if (tags.natural === 'water' || tags.leisure === 'park' || tags.landuse) {
         this.seen.add(uid); ids.push(uid);
@@ -364,7 +517,7 @@ export class World {
           tags.landuse === 'forest' ? 0x4e7d3a :
           tags.landuse === 'residential' ? 0x8fbf6d :
           (tags.landuse === 'commercial' || tags.landuse === 'industrial') ? 0xb5b3ac : 0x86bb62);
-        polygonFlat(flat, ring, 0.012, color);
+        polygonFlat(flat, ring, 0.018, color, (x,z) => this.getGroundHeight(x,z));
       }
     }
 
@@ -384,11 +537,13 @@ export class World {
       console.warn('[OWD] module bâtiments KO, repli ancien rendu', key, err);
       const walls = new GeoBuilder();
       for (const fb of fallbackBuildings) {
+        const center = fb.ring.reduce((o,p)=>({x:o.x+p[0]/fb.ring.length,z:o.z+p[1]/fb.ring.length}),{x:0,z:0});
+        const baseY = this.getGroundHeight(center.x, center.z);
         for (let i = 0; i < fb.ring.length; i++) {
           const a = fb.ring[i], b = fb.ring[(i + 1) % fb.ring.length];
-          walls.wall(a, b, fb.h, hex(fb.base));
+          walls.wall(a, b, fb.h, hex(fb.base), baseY);
         }
-        polygonFlat(walls, fb.ring, fb.h, fb.roof);
+        polygonFlat(walls, fb.ring, fb.h, fb.roof, () => baseY);
       }
       const wallMesh = walls.build(this.matBuilding);
       if (wallMesh) { wallMesh.castShadow = true; wallMesh.receiveShadow = true; group.add(wallMesh); }
@@ -402,13 +557,14 @@ export class World {
         new THREE.MeshLambertMaterial({ color: 0x4e8a3d, flatShading: true }), treePts.length);
       const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
       treePts.forEach(([x, z], i) => {
+        const baseY = this.getGroundHeight(x,z);
         const s = 0.8 + hash(i * 13 + cx) * 0.7;
         e.set(0, hash(i) * 6.28, 0); q.setFromEuler(e);
-        m.compose(new THREE.Vector3(x, 1.1 * s, z), q, new THREE.Vector3(s, s, s));
+        m.compose(new THREE.Vector3(x, baseY + 1.1 * s, z), q, new THREE.Vector3(s, s, s));
         trunk.setMatrixAt(i, m);
-        m.compose(new THREE.Vector3(x, (2.2 + 1.6) * s, z), q, new THREE.Vector3(s, s * 1.15, s));
+        m.compose(new THREE.Vector3(x, baseY + (2.2 + 1.6) * s, z), q, new THREE.Vector3(s, s * 1.15, s));
         leaf.setMatrixAt(i, m);
-        colliders.push({ circle: true, x, z, r: 0.35, y: 0, h: 4 });
+        colliders.push({ circle: true, x, z, r: 0.35, y: baseY, h: 4 });
       });
       leaf.castShadow = true;
       group.add(trunk, leaf);
@@ -421,14 +577,15 @@ export class World {
         new THREE.MeshBasicMaterial({ color: 0xfff2c4 }), lampPts.length);
       const m = new THREE.Matrix4();
       lampPts.forEach(([x, z], i) => {
-        m.makeTranslation(x, 2.75, z); pole.setMatrixAt(i, m);
-        m.makeTranslation(x, 5.6, z); head.setMatrixAt(i, m);
+        const baseY = this.getGroundHeight(x,z);
+        m.makeTranslation(x, baseY + 2.75, z); pole.setMatrixAt(i, m);
+        m.makeTranslation(x, baseY + 5.6, z); head.setMatrixAt(i, m);
       });
       group.add(pole, head);
     }
 
     this.scene.add(group);
-    const chunk = { group, colliders, roadSegs, ids, cx, cz, disposeBuildings, buildingCounts };
+    const chunk = { group, colliders, roadSegs, ids, cx, cz, terrain, disposeBuildings, buildingCounts, nBuildings, nRoads };
     this.chunks.set(key, chunk);
     this.roadSegs.push(...roadSegs);
     this.stats.chunks = this.chunks.size;
@@ -446,8 +603,10 @@ export class World {
       const pPrev = pts[Math.max(0, i - 1)], pNext = pts[Math.min(pts.length - 1, i + 1)];
       let dx = pNext[0] - pPrev[0], dz = pNext[1] - pPrev[1];
       const len = Math.hypot(dx, dz) || 1; dx /= len; dz /= len;
-      left.push([p[0] - dz * half, y, p[1] + dx * half]);
-      right.push([p[0] + dz * half, y, p[1] - dx * half]);
+      const lx=p[0] - dz * half, lz=p[1] + dx * half;
+      const rx=p[0] + dz * half, rz=p[1] - dx * half;
+      left.push([lx, this.getGroundHeight(lx,lz) + y, lz]);
+      right.push([rx, this.getGroundHeight(rx,rz) + y, rz]);
     }
     for (let i = 0; i < pts.length - 1; i++)
       builder.quad(left[i], right[i], right[i + 1], left[i + 1], color);
@@ -461,8 +620,12 @@ export class World {
       const dx = (bx - ax) / len, dz = (bz - az) / len;
       for (let s = 1.5; s + 3 < len; s += 9) {
         const x1 = ax + dx * s, z1 = az + dz * s, x2 = ax + dx * (s + 3), z2 = az + dz * (s + 3);
-        builder.quad([x1 - dz * 0.09, y, z1 + dx * 0.09], [x1 + dz * 0.09, y, z1 - dx * 0.09],
-                     [x2 + dz * 0.09, y, z2 - dx * 0.09], [x2 - dz * 0.09, y, z2 + dx * 0.09], color);
+        const p1=[x1-dz*0.09,z1+dx*0.09], p2=[x1+dz*0.09,z1-dx*0.09];
+        const p3=[x2+dz*0.09,z2-dx*0.09], p4=[x2-dz*0.09,z2+dx*0.09];
+        builder.quad([p1[0],this.getGroundHeight(p1[0],p1[1])+y,p1[1]],
+          [p2[0],this.getGroundHeight(p2[0],p2[1])+y,p2[1]],
+          [p3[0],this.getGroundHeight(p3[0],p3[1])+y,p3[1]],
+          [p4[0],this.getGroundHeight(p4[0],p4[1])+y,p4[1]],color);
       }
     }
   }
@@ -470,11 +633,20 @@ export class World {
   unloadChunk(key, chunk) {
     this.scene.remove(chunk.group);
     if (chunk.disposeBuildings) chunk.disposeBuildings();
-    chunk.group.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+    const shared = new Set([this.matGround, this.matBuilding, this.matTerrain]);
+    chunk.group.traverse(o => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) for (const material of Array.isArray(o.material) ? o.material : [o.material])
+        if (!shared.has(material)) material.dispose();
+    });
     for (const id of chunk.ids) this.seen.delete(id);
     this.chunks.delete(key);
+    this.terrain.delete(key);
+    this.stats.terrainTiles = Math.max(0, this.stats.terrainTiles - 1);
     this.roadSegs = this.roadSegs.filter(s => !chunk.roadSegs.includes(s));
     this.stats.chunks = this.chunks.size;
+    this.stats.buildings = Math.max(0, this.stats.buildings - (chunk.nBuildings || 0));
+    this.stats.roads = Math.max(0, this.stats.roads - (chunk.nRoads || 0));
     this.rebuildColliders();
     console.log('[OWD] chunk déchargé', key);
   }
@@ -516,8 +688,16 @@ export class World {
   }
 
   dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.queue.length = 0;
     for (const [key, ch] of [...this.chunks]) this.unloadChunk(key, ch);
     this.scene.remove(this.ground);
+    this.ground.geometry.dispose();
+    this.ground.material.dispose();
+    this.matGround.dispose(); this.matBuilding.dispose(); this.matTerrain.dispose();
+    this.surfaceTexture.dispose();
+    this.terrain.clear();
     this.queue.length = 0;
   }
 }

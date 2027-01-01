@@ -1,0 +1,11 @@
+{
+  "name": "port-marina-drive",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "serve": "python -m http.server 8771"
+  },
+  "description": "Jeu de conduite en monde ouvert utilisant les routes OpenStreetMap et le garage BMW du projet."
+}
