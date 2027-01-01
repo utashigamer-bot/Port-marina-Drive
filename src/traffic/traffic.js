@@ -207,7 +207,7 @@ export function createTraffic(env) {
     v.stopT = Math.max(v.stopT, 0.3);
   }
   // one profile for every device (docs/PERF.md): same traffic on desktop and phone
-  const MAXV = PHONE ? 34 : 60;   // téléphone : circulation allégée, PC inchangé
+  const MAXV = 0;   // circulation Palermo supprimée à la demande de Léo-Paul (22 h 49) : plus aucun véhicule IA ni klaxon
   const OCC_R = 48, OCC_FADE = 1 / (OCC_R * OCC_R - 38 * 38);   // metres from the camera: all there within 38 m, thinned out to nothing at 48 (a head is 4 pixels there)
   const CAPS = { bus: 3, carrozza: 2, carretto: 1 };
 
@@ -486,7 +486,7 @@ export function createTraffic(env) {
     candEdges.length = 0; candCum.length = 0; candAcc = 0; candLane = 0; candCx = cx; candCz = cz;
     G.eachEdgeNear(cx, cz, R_SPAWN_MAX, candVisit);
     candX = cx; candZ = cz;
-    target = clamp(Math.round(candLane / LANE_PER_CAR), 6, Math.max(6, MAXV));
+    target = 0;   // circulation supprimée
   }
   // the eleven two-wheelers in the lottery: on the roads all of them (the vespa gave up 6 of its 21, the monopattino 8 of its 28), in the pedestrian streets the bicycles and the electric scooters
   const TW_ROAD = [...twW('scooter', 1), ...twW('motorcycle', 1), ...twW('bicycle', 1), ...twW('e-scooter', 2)], TW_PED = [...twW('bicycle', 0.5), ...twW('e-scooter', 0.7)];

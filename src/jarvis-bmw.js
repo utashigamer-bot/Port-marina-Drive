@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../vendor/addons/libs-meshopt.js';
+import { bmwSoundStart, bmwSoundUpdate, bmwHorn } from './bmw-sound.js';
 
 const CARS = [
   { id: 'm4c', name: 'BMW M4 Competition', short: 'M4 Competition', file: 'models/bmw-m4-competition.glb', L: 4.80, credit: 'SRT Performance (CC BY 4.0)' },
@@ -23,10 +24,61 @@ try {
   const net = JSON.parse(localStorage.getItem('palermoDrive.net.v1') || '{}');
   localStorage.setItem('palermoDrive.net.v1', JSON.stringify({ ...net, offline: true }));
   const st = JSON.parse(localStorage.getItem('palermoDrive.settings.v1') || '{}');
-  localStorage.setItem('palermoDrive.settings.v1', JSON.stringify({ ...st, lang: 'en', mapPos: 'bottom', radio: 'off' }));
+  localStorage.setItem('palermoDrive.settings.v1', JSON.stringify({ ...st, lang: 'en', mapPos: 'bottom', radio: 'off', volume: 0 }));
 } catch (e) { /* stockage indisponible */ }
 document.documentElement.classList.add('pd-map-low');
 document.documentElement.lang = 'fr';
+
+// ----- vrai écran de chargement : diaporama fondu pendant que le jeu charge derrière -----
+{
+  const slides = ['slide-photo','slide-m4-nuit','slide-m3-cote','slide-x5-port','slide-carte'];
+  const tips = ['Astuce : touche M ou clic sur la minimap pour la grande carte.',
+    'Astuce : touche F pour sortir de ta BMW et te promener dans Palerme.',
+    'Astuce : touche L pour tes phares, K pour le klaxon.',
+    'Astuce : Shift pour le turbo, Espace pour le frein à main et la fumée.',
+    'Palerme entière, reconstruite depuis OpenStreetMap.'];
+  const ov = document.createElement('div'); ov.id = 'pmd-load';
+  ov.innerHTML = slides.map((s,i)=>`<div class="pl-slide${i===0?' on':''}" style="background-image:url('assets/ui/${s}.jpg')"></div>`).join('') +
+    `<div class="pl-shade"></div><div class="pl-ui"><div class="pl-title">PORT MARINA DRIVE</div>
+     <div class="pl-tip"></div><div class="pl-bar"><i></i></div><div class="pl-pct">Chargement…</div></div>`;
+  const st = document.createElement('style');
+  st.textContent = `#pmd-load{position:fixed;inset:0;z-index:100000;background:#05070a;transition:opacity .7s;font-family:'Barlow',system-ui,sans-serif}
+  #pmd-load.out{opacity:0;pointer-events:none}
+  .pl-slide{position:absolute;inset:0;background:center/cover no-repeat;opacity:0;transition:opacity 1.2s}
+  .pl-slide.on{opacity:1}
+  .pl-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,7,10,.25) 45%,rgba(5,7,10,.85) 100%)}
+  .pl-ui{position:absolute;left:0;right:0;bottom:6vh;display:flex;flex-direction:column;align-items:center;gap:12px;color:#fff;padding:0 20px;text-align:center}
+  .pl-title{font:700 clamp(34px,8vh,72px)/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.14em;text-shadow:0 3px 18px rgba(0,0,0,.8)}
+  .pl-tip{font-size:clamp(13px,2.2vh,17px);opacity:.92;text-shadow:0 2px 8px rgba(0,0,0,.8)}
+  .pl-bar{width:min(62vw,460px);height:6px;border-radius:3px;background:rgba(255,255,255,.22);overflow:hidden}
+  .pl-bar i{display:block;height:100%;width:4%;border-radius:3px;background:linear-gradient(90deg,#8fc3f2,#1c69d4,#0b3d91,#e22739);transition:width .4s}
+  .pl-pct{font:600 13px system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;opacity:.9}`;
+  document.head.appendChild(st); document.body.appendChild(ov);
+  let idx = 0;
+  const tipEl = ov.querySelector('.pl-tip'), barEl = ov.querySelector('.pl-bar i'), pctEl = ov.querySelector('.pl-pct');
+  tipEl.textContent = tips[0];
+  const slideTimer = setInterval(() => {
+    const els = ov.querySelectorAll('.pl-slide');
+    els[idx].classList.remove('on'); idx = (idx + 1) % els.length; els[idx].classList.add('on');
+    tipEl.textContent = tips[idx % tips.length];
+  }, 3400);
+  const t0 = performance.now();
+  const progTimer = setInterval(() => {
+    const load = window.__PMD_LOAD;
+    const ready = load && load.progress >= 1;
+    const pct = load ? Math.round(load.progress * 100) : Math.min(30, Math.round((performance.now()-t0)/300));
+    barEl.style.width = Math.max(4, pct) + '%';
+    pctEl.textContent = ready ? 'Prêt' : 'Chargement de Palerme… ' + pct + ' %';
+    // On ne lève l'écran que quand la zone de départ est réellement chargée (visiblePending = 0),
+    // avec un minimum d'affichage pour le diaporama et un maximum de sécurité.
+    if ((ready && performance.now() - t0 > 2600) || performance.now() - t0 > 30000) {
+      clearInterval(slideTimer); clearInterval(progTimer);
+      barEl.style.width = '100%';
+      ov.classList.add('out'); setTimeout(() => ov.remove(), 800);
+    }
+  }, 250);
+}
+
 
 function normalize(group, L) {
   group.updateMatrixWorld(true);
@@ -268,6 +320,7 @@ const click = sel => { const el = document.querySelector(sel); if (el) { el.clic
 
 async function startGame() {
   if (starting) return; starting = true;
+  bmwSoundStart(selected);
   setStatus('Préparation de la route…');
   for (let i = 0; i < 90; i++) {
     if (uiState() === 'play') break;
@@ -607,6 +660,7 @@ let smokeAcc = 0, lastSmokeT = performance.now();
   const P = window.__PMD; if (!P?.scene || !P.car) return;
   for (const sp of smokePool) if (!sp.parent) P.scene.add(sp);
   const car = P.car, st = car._bmw;
+  bmwSoundUpdate(selected, car, playing);
   // roues : angles et braquages calculés par sa physique
   if (st?.wheelAngles) for (const w of wheelPivots) {
     w.pivot.rotation.y = w.front ? -(st.wheelSteers?.[w.corner] || 0) : 0;
@@ -640,7 +694,7 @@ let smokeAcc = 0, lastSmokeT = performance.now();
 // touches de son jeu : K klaxon, T respawn, X warnings (déjà), C caméra (déjà)
 addEventListener('keydown', e => {
   if (!playing || e.repeat) return;
-  if (e.code === 'KeyK') dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyH', key: 'h' }));
+  if (e.code === 'KeyK') { bmwSoundStart(selected); bmwHorn(); }
   if (e.code === 'KeyT' && window.__PMD?.car) {
     const c = window.__PMD.car;
     window.__PMD.vehicle.placeAt(c.x, c.z);

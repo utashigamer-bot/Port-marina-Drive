@@ -1507,8 +1507,12 @@ let titleT0 = -1;
 const LOAD_DRAW_MS = params.has('loaddraw') ? +params.get('loaddraw') : 250; let loadingUp = true, loadDrawn = -1e9;
 UNSEEN.on = true;
 if (world) world.hurry = 2;   // 2: the long build budget of the first loading screen (src/city/world.js cfg.loadMs)
+let loadPendingMax = 1;
 (function waitForCity(t0 = performance.now(), calm = 0) {
-  calm = !world || world.visiblePending() === 0 ? calm + 1 : 0;
+  const pending = world ? world.visiblePending() : 0;
+  loadPendingMax = Math.max(loadPendingMax, pending);
+  window.__PMD_LOAD = { pending, progress: Math.min(0.98, 1 - pending / loadPendingMax) };
+  calm = !world || pending === 0 ? calm + 1 : 0;
   const settled = calm >= 2 || performance.now() - t0 >= 25000;
   if (settled) warmAhead();
   if (!settled || !programs.open()) {
@@ -1525,6 +1529,7 @@ if (world) world.hurry = 2;   // 2: the long build budget of the first loading s
     vehicle.warmCabin(renderer);
   }
   const el = document.getElementById('loading');
+  window.__PMD_LOAD = { pending: 0, progress: 1 };
   loadingUp = UNSEEN.on = false; dropEarly();
   titleT0 = performance.now();
   if (window.pdLoading) pdLoading.leave(() => { titleT0 = performance.now(); });   // the screen fades out, then the squares flip away (src/loading-tips.js); the screen stays in the page, hidden, for the long transitions
