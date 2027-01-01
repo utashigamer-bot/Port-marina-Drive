@@ -110,6 +110,10 @@ style.textContent = `
 #mini{filter:saturate(.55) brightness(.82) contrast(1.08)}
 body:not(.pmd-playing) .hz-map{visibility:hidden}
 @media(max-width:700px){.hz-map{left:10px !important;bottom:10px !important}#pd-mapw{width:104px !important;height:104px !important}}
+/* téléphone uniquement : minimap en haut au centre (en bas, les boutons tactiles la couvrent) ; PC inchangé bas gauche */
+html.pmd-phone .hz-map{left:50% !important;right:auto !important;top:8px !important;bottom:auto !important;transform:translateX(-50%) !important}
+html.pmd-phone #pd-mapw{width:96px !important;height:96px !important}
+html.pmd-phone #pmd-hud .objectif{display:none !important}
 /* écrans Jarvis */
 #pmd{position:fixed;inset:0;z-index:9999;font-family:'Barlow',system-ui,sans-serif;color:#fff;pointer-events:none}
 #pmd .screen{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:auto;

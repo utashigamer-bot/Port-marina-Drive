@@ -1285,18 +1285,21 @@ game.backOnRoad = () => { if (onFoot) callVehicle(); else placeAt(car.x, car.z);
 function applySettings() {
   const st = game.settings;
   mobile.setJoystick(st.touchControls === 'stick');
-  perf.configure({ ratio: Math.min(devicePixelRatio, 2) * (st.lowRes === 'on' ? 0.5 : 1) });   // lowRes: Opzioni > Avutru, the player's own choice
+  perf.configure({ ratio: Math.min(devicePixelRatio, QUALITY.pixelRatio) * (st.lowRes === 'on' ? 0.5 : 1), adaptive: true });   // résolution dynamique selon FPS partout : téléphone plafond 1,25, PC plafond 1,75, détail gardé quand ça tient
   vehicle.setVolume?.(st.volume);
   traffic.setVolume?.(st.volume);
 }
 addEventListener('pd-lowres', () => applySettings());
 // The look itself, once: fog and far plane, half the shadow map on every device (a quarter of the texels of 2048, about 45 MB less GPU memory)
 function applyLook() {
-  scene.fog.density = 0.00014;
+  // Téléphone uniquement : ombres 512, brume un peu plus dense (cache la distance réduite), détails plus courts. PC inchangé.
+  scene.fog.density = QUALITY.phone ? 0.00022 : 0.00014;
   if (camera.far !== 40000) { camera.far = 40000; camera.updateProjectionMatrix(); }
-  if (sun.shadow.mapSize.x !== 1024) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; }
+  const shadowSize = QUALITY.phone ? 512 : 1024;
+  if (sun.shadow.mapSize.x !== shadowSize) { sun.shadow.mapSize.set(shadowSize, shadowSize); sun.shadow.map?.dispose(); sun.shadow.map = null; }
   if (!renderer.shadowMap.enabled) { renderer.shadowMap.enabled = true; scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); }
-  world?.setFenceDist?.(700, 200); world?.setDetailDist?.(150);   // the fences and walls within 700 m, the balconies and roof clutter of the buildings within 150 m (their base from 450 m)
+  if (QUALITY.phone) { world?.setFenceDist?.(400, 120); world?.setDetailDist?.(90); }
+  else { world?.setFenceDist?.(700, 200); world?.setDetailDist?.(150); }   // the fences and walls within 700 m, the balconies and roof clutter of the buildings within 150 m (their base from 450 m)
 }
 // First drive on a keyboard: say once where the controls are, then get out of the way.
 // A single short reminder per input family. Leave the street clear afterwards.

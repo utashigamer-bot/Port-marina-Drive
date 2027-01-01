@@ -16,6 +16,7 @@ import { bindCoachPool, coachMaterials } from '../vehicles/horse-motion.js';
 // view around the camera, despawned out of view, and drawn with one InstancedMesh per model. A knot that nobody can untie (each waits for the next, round in a
 // ring) is broken by unjam(); a vehicle that has stood in one place too long is taken away once nobody sees it (cull). tools/perf/gridlock.mjs counts gridlocks.
 // A vehicle stopped behind something that is not going to move (the lapa standing still, a double-parked car, a bus at its stop) goes round it when there is room (planOt).
+import { PHONE } from '../core/phone.js';
 import { drawnOnly, refillLevels, vehicleTier, vehicleSpan, budgets } from '../vehicles/detail.js';
 import * as THREE from 'three';
 import { activePools } from './active-pools.js';
@@ -206,7 +207,7 @@ export function createTraffic(env) {
     v.stopT = Math.max(v.stopT, 0.3);
   }
   // one profile for every device (docs/PERF.md): same traffic on desktop and phone
-  const MAXV = 60;
+  const MAXV = PHONE ? 34 : 60;   // téléphone : circulation allégée, PC inchangé
   const OCC_R = 48, OCC_FADE = 1 / (OCC_R * OCC_R - 38 * 38);   // metres from the camera: all there within 38 m, thinned out to nothing at 48 (a head is 4 pixels there)
   const CAPS = { bus: 3, carrozza: 2, carretto: 1 };
 

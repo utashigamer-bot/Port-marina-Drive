@@ -22,6 +22,7 @@ export function createPerf({ renderer }) {
   let blockSum = 0, phase = 0, steady120 = false, pulse = 0, block1, block2, block3;
   let R = 0, earlier, prior, rawLast, rawStart, rawCount = 0;
   let recoverUntil = 0, fastUntil = 0, lastExec = 0, due = 0, applied = 0, meanGap = FRAME60;
+  let adaptive = false, ratioMax = 0, adaptAt = 0;   // téléphone : résolution dynamique selon FPS
   const ratioNow = () => renderer.getPixelRatio();
   function setRatio(r) {
     const v = Math.max(0.25, Math.round(r / STEP) * STEP);
@@ -29,7 +30,7 @@ export function createPerf({ renderer }) {
     applied = v; renderer.setPixelRatio(v);
   }
   return {
-    configure({ ratio }) { setRatio(ratio); },
+    configure({ ratio, adaptive: ad }) { adaptive = !!ad; ratioMax = ratio; setRatio(ratio); },
     frame(now) {
       // Measure consecutive callbacks, including skipped ones. A late tick
       // usually has a short neighbour. Picking only short intervals could
@@ -108,6 +109,14 @@ export function createPerf({ renderer }) {
       const e = lastExec ? now - lastExec : 0;
       lastExec = now;
       if (e > 0 && e < 250) meanGap += (e - meanGap) * 0.05;
+      // Téléphone : si ça rame (< 42 fps moyen), on baisse la résolution par pas de 0,125 jusqu'à 0,75 ;
+      // si c'est fluide (> 57 fps), on remonte doucement jusqu'au plafond. Vérifié toutes les 2 s.
+      if (adaptive && now > adaptAt) {
+        adaptAt = now + 2000;
+        const fps = 1000 / meanGap;
+        if (fps < 42 && applied > 0.75) setRatio(applied - STEP);
+        else if (fps > 57 && applied < ratioMax) setRatio(applied + STEP);
+      }
       return false;
     },
     // text for the coordinates box (src/diag/coords.js)
