@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { MODELS, loadCar } from './cars.js';
 import { physicsStep, gearForSpeed } from './physics.js';
-import { Geo, World, CHUNK } from './world.js';
+import { Geo, World, CHUNK } from './world.js?v=20270101-batiments';
 
 const $ = id => document.getElementById(id);
 const LAVAUR = { lat: 43.70046, lon: 1.81916, label: 'Lavaur (Tarn) — Allées Jean Jaurès' };

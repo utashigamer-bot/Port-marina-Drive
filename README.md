@@ -45,8 +45,11 @@ Contrôles : **Z** avancer, **Q/D** tourner, **S** freiner/marche arrière,
   file d'attente limitée à 2 requêtes Overpass simultanées, cache IndexedDB.
 - Routes 3D depuis les tracés réels : largeur selon le type et les voies,
   trottoirs en ville, marquage central pointillé, chemins et pistes cyclables.
-- Bâtiments extrudés des contours réels, hauteur depuis les tags OSM
-  (`height`, `building:levels`) sinon estimation par type, toits colorés.
+- Bâtiments détaillés depuis les contours réels (module livré par ChatGPT,
+  intégré et fusionné par matériau pour la fluidité) : fenêtres et portes
+  instanciées, matériaux de façade variés, hauteur depuis les tags OSM
+  (`height`, `building:levels`) sinon estimation par type, toits deux pans
+  quand le tag `roof:shape=gabled` et la forme le permettent.
 - Eau, parcs et zones (forêt, résidentiel…) en surfaces colorées.
 - Arbres et lampadaires instanciés le long des rues, collisions sur les
   vrais murs des bâtiments et les troncs.
@@ -56,19 +59,22 @@ Contrôles : **Z** avancer, **Q/D** tourner, **S** freiner/marche arrière,
 ## Limites connues du prototype
 
 - Terrain plat : pas encore de relief, ponts surélevés ni tunnels (phase suivante).
-- Bâtiments sans fenêtres ni textures, hauteurs parfois estimées.
+- Fenêtres/portes génériques (pas les vraies ouvertures), toits souvent plats
+  faute de tags OSM, hauteurs parfois estimées.
 - Pas de circulation, pas de piétons, pas de panneaux.
 - Les données OpenStreetMap sont parfois incomplètes (campagne, petits chemins).
 - Overpass a des limites de requêtes : le cache aide, mais enchaîner les
   spawns très loin les uns des autres peut faire attendre.
 - Fluidité à confirmer sur le PC Intel N150 de Léo-Paul (vérifié en rendu
-  logiciel dans la VM : ~65-80 draw calls, ~330 000 triangles à Lavaur).
+  logiciel dans la VM : ~95-110 draw calls, ~545 000 triangles à Lavaur
+  avec les bâtiments détaillés).
 
 ## Structure
 
 - `index.html` — interface (carte du monde, HUD)
 - `js/game.js` — scène, spawn, contrôles, streaming
 - `js/world.js` — géographie GPS↔mètres, Overpass + cache, génération des chunks
+- `js/buildings.js`, `js/building-rules.js` — bâtiments détaillés (ChatGPT + intégration Jarvis)
 - `js/cars.js`, `js/physics.js` — voitures et physique (copies adaptées)
 - `models/` — 3 modèles GLB inclus, `vendor/` — Three.js + Leaflet locaux
 - `data/lavaur-fallback.json` — secours Lavaur, `screenshots/` — captures vérifiées

@@ -2,6 +2,7 @@
 // Données © OpenStreetMap contributors (ODbL), récupérées via Overpass API,
 // mises en cache dans IndexedDB pour limiter les requêtes.
 import * as THREE from 'three';
+import { createBuildings } from './buildings.js?v=20270101-batiments'; // module ChatGPT intégré
 
 export const CHUNK = 500;
 const OVERPASS = [
@@ -72,7 +73,7 @@ function chunkQuery(b) {
     `way["landuse"~"forest|grass|meadow|residential|commercial|industrial"]${bb};` +
     `);out geom;`;
 }
-const KEEP_TAGS = ['highway','name','building','building:levels','height','natural','leisure','landuse','lanes','width','oneway','bridge','tunnel','surface'];
+const KEEP_TAGS = ['highway','name','building','building:levels','height','natural','leisure','landuse','lanes','width','oneway','bridge','tunnel','surface','roof:shape','roof:height','roof:material','building:material','building:colour','roof:colour'];
 function trimElements(elements) {
   const out = [];
   for (const e of elements || []) {
@@ -270,7 +271,8 @@ export class World {
     if (this.chunks.has(key)) return;
     const group = new THREE.Group();
     const flat = new GeoBuilder();      // routes, zones, marquages
-    const walls = new GeoBuilder();     // bâtiments
+    const buildingRecords = [];         // pour le module bâtiments détaillés
+    const fallbackBuildings = [];       // repli ancien rendu si le module échoue
     const colliders = [], roadSegs = [], ids = [];
     const treePts = [], lampPts = [];
     let nBuildings = 0, nRoads = 0;
@@ -340,20 +342,11 @@ export class World {
         const h = buildingHeight(tags, uid);
         const base = BUILDING_COLORS[Math.floor(hash(uid) * BUILDING_COLORS.length)];
         const roof = hex(ROOF_COLORS[Math.floor(hash(uid * 3) * ROOF_COLORS.length)]);
-        let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9, cxm = 0, czm = 0;
-        for (const [x, z] of ring) {
-          minX = Math.min(minX, x); maxX = Math.max(maxX, x);
-          minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z);
-          cxm += x; czm += z;
-        }
-        cxm /= ring.length; czm /= ring.length;
-        for (let i = 0; i < ring.length; i++) {
-          const a = ring[i], b = ring[(i + 1) % ring.length];
-          const shade = 0.82 + hash(uid + i * 7) * 0.3;
-          const c = hex(base).map(v => Math.min(1, v * shade));
-          walls.wall(a, b, h, c);
-        }
-        polygonFlat(walls, ring, h, roof);
+        // Hauteur estimée par type si OSM ne la donne pas (église, hangar, maison…)
+        const btags = { ...tags };
+        if (!btags.height && !btags['building:levels']) btags.height = String(h);
+        buildingRecords.push({ id: uid, outer: ring, holes: [], tags: btags });
+        fallbackBuildings.push({ ring, h, base, roof });
         // Collisions sur les vrais murs (segments), pas une boîte englobante :
         // une boîte bloquerait les rues étroites entre bâtiments tournés.
         for (let i = 0; i < ring.length; i++) {
@@ -377,8 +370,29 @@ export class World {
 
     const flatMesh = flat.build(this.matGround);
     if (flatMesh) { flatMesh.receiveShadow = true; group.add(flatMesh); }
-    const wallMesh = walls.build(this.matBuilding);
-    if (wallMesh) { wallMesh.castShadow = true; wallMesh.receiveShadow = true; group.add(wallMesh); }
+    // Bâtiments détaillés (module ChatGPT) ; repli ancien rendu en cas d'échec
+    let disposeBuildings = null, buildingCounts = null;
+    try {
+      const t0 = performance.now();
+      const built = createBuildings(buildingRecords, { details: true });
+      group.add(built.group);
+      disposeBuildings = built.dispose; buildingCounts = built.counts;
+      console.log('[OWD] bâtiments détaillés', key, buildingRecords.length,
+        'fenêtres', buildingCounts.windows, 'portes', buildingCounts.doors,
+        'en', Math.round(performance.now() - t0), 'ms');
+    } catch (err) {
+      console.warn('[OWD] module bâtiments KO, repli ancien rendu', key, err);
+      const walls = new GeoBuilder();
+      for (const fb of fallbackBuildings) {
+        for (let i = 0; i < fb.ring.length; i++) {
+          const a = fb.ring[i], b = fb.ring[(i + 1) % fb.ring.length];
+          walls.wall(a, b, fb.h, hex(fb.base));
+        }
+        polygonFlat(walls, fb.ring, fb.h, fb.roof);
+      }
+      const wallMesh = walls.build(this.matBuilding);
+      if (wallMesh) { wallMesh.castShadow = true; wallMesh.receiveShadow = true; group.add(wallMesh); }
+    }
 
     // Arbres instanciés (tronc + feuillage)
     if (treePts.length) {
@@ -414,7 +428,7 @@ export class World {
     }
 
     this.scene.add(group);
-    const chunk = { group, colliders, roadSegs, ids, cx, cz };
+    const chunk = { group, colliders, roadSegs, ids, cx, cz, disposeBuildings, buildingCounts };
     this.chunks.set(key, chunk);
     this.roadSegs.push(...roadSegs);
     this.stats.chunks = this.chunks.size;
@@ -455,6 +469,7 @@ export class World {
 
   unloadChunk(key, chunk) {
     this.scene.remove(chunk.group);
+    if (chunk.disposeBuildings) chunk.disposeBuildings();
     chunk.group.traverse(o => { if (o.geometry) o.geometry.dispose(); });
     for (const id of chunk.ids) this.seen.delete(id);
     this.chunks.delete(key);
