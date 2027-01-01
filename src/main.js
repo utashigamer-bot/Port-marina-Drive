@@ -464,8 +464,9 @@ propsApi.bindSlapCones?.(ramps.slapCones);
   };
   parked.bump = (c, ...a) => c.ramp ? 1 : bump(c, ...a); }
 const vehicle = createVehicle({ rampAt: ramps.surfaceAt, scene, camera, keys, walls2d, closestOnSeg, raisedMask, CURB, roadVerts, viewBlock: propsApi.occlude, sea, world });
-window.__PMD = { vehicle, scene, camera, renderer };   // sea, world: floats and wings (src/player/vehicle-water.js, src/player/vehicle-air.js)
 const { car, camState, placeAt, physics, updateCamera } = vehicle;
+window.__PMD = { vehicle, scene, camera, renderer, groundY, car, get onFoot() { return onFoot; }, get pedestrian() { return pedestrian; }, get avatar() { return avatar; } }; // Port Marina Drive : pont pour les interfaces Jarvis
+
 const hullSize = {};
 let onFoot = false;
 let footDebug = null, footCollision = false;
@@ -698,8 +699,8 @@ function keyed(pad, label) {   // 'KEY · WORDS' -> the pad's sign (hidden witho
   return [i, k, w];
 }
 function updateFootButton() {
-  const label = onFoot ? T('Q · ACCHIANA', 'Q · GET IN') : T('E · SCINNI', 'E · GET OUT');
-  const aria = onFoot ? T('Acchiana nta màchina', 'Get into a car') : T('Scinni râ màchina', 'Get out of the car');
+  const label = onFoot ? 'F · Rentrer' : 'F · Sortir'; // Port Marina Drive, en français
+  const aria = onFoot ? 'Rentrer dans la voiture' : 'Sortir de la voiture';
   const disabled = !onFoot && (car.flying || car.wet > 0.05 || car.agl > 2);
   if (actionButton.dataset.label !== label) {   // 'E · SCINNI': the key gives way to the pad's button while a pad is in use
     actionButton.dataset.label = label;
@@ -909,14 +910,14 @@ function enterOwnCar() {
 addEventListener('keydown', e => {
   if (e.repeat || game.state !== 'play' || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '') || e.target?.isContentEditable) return;
   if (avatar?.busy() || sfida?.active()) return;
-  if (!onFoot && e.code === 'KeyE' && !actionButton.disabled) { useOwnVehicle(); e.preventDefault(); }
+  if (!onFoot && (e.code === 'KeyE' || e.code === 'KeyF') && !actionButton.disabled) { useOwnVehicle(); e.preventDefault(); } // F : sortir, comme dans BMW Drive
   else if (onFoot && e.code === 'KeyE') { if (stealNearbyCar()) e.preventDefault(); }
-  else if (onFoot && e.code === 'KeyQ') { if (enterOwnCar()) e.preventDefault(); }
-  else if (onFoot && (e.code === 'KeyF' || e.code === 'KeyH')) { cafuddaDown(); e.preventDefault(); }
+  else if (onFoot && (e.code === 'KeyQ' || e.code === 'KeyF')) { if (enterOwnCar()) e.preventDefault(); } // F : rentrer, comme dans BMW Drive
+  else if (onFoot && e.code === 'KeyH') { cafuddaDown(); e.preventDefault(); }
   else if (onFoot && e.code === 'Space') { footJumpRequested = true; e.preventDefault(); }
 });
 const actionButton = document.createElement('button');
-actionButton.type = 'button'; actionButton.className = 'pd-act'; actionButton.textContent = 'E · SCINNI'; actionButton.hidden = true;
+actionButton.type = 'button'; actionButton.className = 'pd-act'; actionButton.textContent = 'F · Sortir'; actionButton.hidden = true;
 actionButton.setAttribute('aria-label', 'Scinni râ màchina');
 function useOwnVehicle() {
   if (avatar?.busy() || game.state !== 'play' || sfida?.active()) return;
@@ -1125,10 +1126,10 @@ function walkPhysics(dt) {
 }
 ramps.bindCar(car);   // the cones and the barrier boards of the work zones fly when the lapa hits them (src/roads/ramps.js)
 zone('gauges').append(document.querySelector('.nosbar'));   // the nitro bar: inside the gauges pill, along its bottom edge (src/ui.css)
-const walletHud = createWalletHud({ garage: wallet });
+const walletHud = null; // Port Marina Drive : aucun argent, aucune amende, aucun gain en tapant une voiture
 const boostChip = createBoostChip({ car });
 const hitPops = createHitPop(camera);
-createHitPay({ garage: wallet, onPay: amt => hitPops.pop(car.x + Math.sin(car.th) * 1.8 - Math.cos(car.th) * 1.2, groundY(car.x, car.z) + 1.3, car.z + Math.cos(car.th) * 1.8 + Math.sin(car.th) * 1.2, amt) });   // a little ahead of the nose and 1.2 m to the right, so it sits beside the path, not in it
+if (false) createHitPay({ garage: wallet, onPay: amt => hitPops.pop(car.x + Math.sin(car.th) * 1.8 - Math.cos(car.th) * 1.2, groundY(car.x, car.z) + 1.3, car.z + Math.cos(car.th) * 1.8 + Math.sin(car.th) * 1.2, amt) });   // a little ahead of the nose and 1.2 m to the right, so it sits beside the path, not in it
 world?.bind({ placeAt }); // world: lets ?at=x,z / world.teleport place the car once the destination has streamed in
 
 // ---------- traffic and pedestrians (src/traffic/traffic.js, src/streetlife/pedestrians.js) ----------

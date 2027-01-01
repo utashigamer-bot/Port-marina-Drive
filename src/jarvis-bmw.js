@@ -33,6 +33,13 @@ function normalize(group, L) {
   const hide = [];
   group.traverse(o => { if (o.isMesh) { o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld); const sz = b.getSize(new THREE.Vector3()); if (sz.y < 0.02 * Math.max(sz.x, sz.z)) hide.push(o); } });
   hide.forEach(o => o.visible = false);
+  // M4 : aucun matériau pneu dans le modèle, la roue entière porte le
+  // matériau jante gris clair (pneus blancs). On le passe en graphite
+  // foncé ; la séparation pneu/jante se fait ensuite par rayon.
+  group.traverse(o => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(mt => {
+    if (/m8rim/i.test(mt.name || '')) { mt.color?.setHex(0x23262b); mt.roughness = 0.42; mt.metalness = 0.55; }
+    if (/tire|tyre/i.test(mt.name || '') && !mt.map) { mt.color?.setHex(0x111214); mt.roughness = 0.92; mt.metalness = 0; }
+  }); });
   group.updateMatrixWorld(true);
   const box = new THREE.Box3();
   group.traverse(o => { if (o.isMesh && o.visible) { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } });
@@ -154,10 +161,10 @@ body.pmd-playing #pmd-hud{display:block}
 document.head.append(style);
 
 const CREDITS = `<p class="small"><b>Port Marina Drive</b> — interfaces et BMW par Jarvis pour Léo-Paul.</p>
-<p class="small">Map, minimap, streaming et conduite optimisée : <b>Palermo Drive</b>, code MIT © Emanuele Bonura.
+<p class="small">Map, minimap et streaming optimisé : <b>Palermo Drive</b> ; conduite, personnage et phares : <b>BMW Drive</b>, le jeu de Léo-Paul, code MIT © Emanuele Bonura.
 Données de carte © OpenStreetMap contributors (ODbL). Relief et données de Palerme : Ministero Ambiente,
 INGV TINITALY, Comune di Palermo, Regione Siciliana, AMAT, Copernicus/EEA (CC BY 4.0).
-Sprites piétons LPC : crédits dans assets/peds/lpc/CREDITS.md. Three.js (MIT).
+Personnage costume : Quaternius, Ultimate Modular Men (CC0). Three.js (MIT). Piétons d'origine retirés.
 Photo de chargement : fournie par Léo-Paul.</p>
 <p class="small">Modèles BMW d'artistes, pas officiels BMW : ${CARS.map(c => c.name + ' — ' + c.credit).join(' ; ')}.
 Rien n'est ajouté sur les carrosseries, aucun dégât, aucune amende. Radio et multijoueur d'origine coupés.</p>`;
@@ -165,7 +172,9 @@ const HELP = `<table>
 <tr><td><kbd>Z</kbd> <kbd>Q</kbd> <kbd>S</kbd> <kbd>D</kbd> ou flèches</td><td>Conduire</td></tr>
 <tr><td><kbd>Espace</kbd></td><td>Frein à main</td></tr>
 <tr><td><kbd>C</kbd></td><td>Changer de caméra</td></tr>
-<tr><td><kbd>F</kbd></td><td>Descendre / remonter en voiture</td></tr>
+<tr><td><kbd>F</kbd></td><td>Sortir / rentrer dans ta BMW, avec ton personnage</td></tr>
+<tr><td><kbd>M</kbd> ou clic minimap</td><td>Grande carte</td></tr>
+<tr><td><kbd>Shift</kbd></td><td>Turbo</td></tr>
 <tr><td><kbd>H</kbd></td><td>Klaxon</td></tr>
 <tr><td><kbd>L</kbd></td><td>Phares</td></tr>
 <tr><td><kbd>Échap</kbd> ou <kbd>P</kbd></td><td>Pause</td></tr>
@@ -288,7 +297,7 @@ $('#pmd-quit').onclick = () => {
   playing = false; document.body.classList.remove('pmd-playing'); show('pmd-home');
 };
 addEventListener('keydown', e => {
-  if ((e.key === 'Escape' || e.key.toLowerCase() === 'p') && playing) {
+  if ((e.key === 'Escape' || e.key.toLowerCase() === 'p') && playing && !document.body.classList.contains('pmd-origmap')) {
     if ($('#pmd-pause').classList.contains('on')) closePause(); else openPause();
   }
 }, true);
@@ -304,3 +313,337 @@ setInterval(() => {
   document.getElementById('pmd-speedbar').style.width = Math.min(100, kmh / 2.4) + '%';
 }, 250);
 attach();
+
+// ---------- corrections du 2027-01-01 au soir (retours de Léo-Paul) ----------
+// Sa conduite BMW Drive, sa taille, son personnage, ses phares, grande carte
+// en français, piétons retirés, circulation et journaux gardés.
+window.__PMD_BMW = true;
+const DIMS = {
+  m4c: { length: 4.80, width: 1.92, wheelbase: 2.86 },
+  m3: { length: 4.80, width: 1.90, wheelbase: 2.86 },
+  x5m: { length: 4.94, width: 2.00, wheelbase: 2.98 },
+};
+function applyDim() { window.__PMD_BMW_DIM = DIMS[selected] || DIMS.m4c; }
+applyDim();
+root.querySelectorAll('[data-car]').forEach(b => b.addEventListener('click', applyDim));
+
+// ----- grande carte DU JEU D'ORIGINE (startmap Palermo), pas une carte inventée -----
+// Elle s'ouvre déjà au clic sur la minimap / touche G dans ui.js, mais nos
+// interfaces masquaient #pd-ui. On réaffiche uniquement son écran carte,
+// libellés traduits en français, habillage BMW, carte elle-même inchangée.
+const mapStyle = document.createElement('style');
+mapStyle.textContent = `
+body.pmd-origmap #pd-ui,body.pmd-origmap #pd-uiframe{visibility:visible !important;pointer-events:auto !important}
+body.pmd-origmap #pd-ui *,body.pmd-origmap #pd-uiframe *{opacity:1 !important;visibility:visible !important}
+body.pmd-origmap .pd-hubtabs,body.pmd-origmap .pd-hubcash,body.pmd-origmap .pd-bar,
+body.pmd-origmap .pd-fsbtn{display:none !important}
+body.pmd-origmap .pd-hubbar{background:#05090f !important;border-bottom:2px solid var(--bmw)}
+body.pmd-origmap #pmd-hud{display:none !important}
+body.pmd-origmap .pd-hubgo{background:var(--bmw) !important;color:#fff !important;border-radius:999px;
+ padding:8px 20px;font-weight:700}
+.hz-map{pointer-events:auto !important;cursor:pointer}
+#pd-mapw{pointer-events:auto !important}`;
+document.head.append(mapStyle);
+const MAP_FR = { 'Map': 'Carte', 'List': 'Liste', 'Resume': 'Fermer', 'Back': 'Retour',
+  'Legend': 'Légende', 'Events': 'Événements', 'Start here': 'Partir d’ici',
+  'You are here': 'Tu es ici', 'Take me there': 'M’y conduire', 'Remove pin': 'Retirer le point', 'Your pin': 'Ton point', 'Start place': 'Point de départ', 'Zoom in': 'Zoomer', 'Zoom out': 'Dézoomer', 'Mission': 'Mission', 'Race': 'Course', 'Food': 'Nourriture', 'Landfill': 'Décharge', 'Leaves': 'Feuilles', 'Pens': 'Stylos', 'Tape': 'Cassette',
+  'Tape collected': 'Cassette récupérée', 'Another player': 'Autre joueur' };
+function translateMap() {
+  const ui = document.getElementById('pd-ui'); if (!ui) return;
+  const walker = document.createTreeWalker(ui, NodeFilter.SHOW_TEXT);
+  const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
+  for (const n of nodes) {
+    const t = n.nodeValue.trim();
+    if (MAP_FR[t]) n.nodeValue = n.nodeValue.replace(t, MAP_FR[t]);
+  }
+}
+let origMapOpen = false;
+setInterval(() => {
+  const open = playing && screenOn() === 'start';
+  if (open !== origMapOpen) {
+    origMapOpen = open;
+    document.body.classList.toggle('pmd-origmap', open);
+    if (open) translateMap();
+  } else if (open) translateMap();
+}, 300);
+addEventListener('keydown', e => {
+  if (!playing || e.repeat) return;
+  if (e.code === 'KeyM') {
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (origMapOpen) click('#pd-ui [data-do="resume"]');
+    else dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyG', key: 'g' }));
+  } else if (e.code === 'Escape' && origMapOpen) {
+    e.preventDefault(); e.stopImmediatePropagation();
+    click('#pd-ui [data-do="resume"]');
+  }
+}, true);
+
+// ----- ses phares BMW Drive (touche L) : deux faisceaux, portée 45 m -----
+let lightsOn = true, headSpots = [], headGlow = [];
+function buildHeadlights(rig) {
+  for (const s of headSpots) { s.parent?.remove(s); s.target.parent?.remove(s.target); }
+  for (const g of headGlow) g.parent?.remove(g);
+  headSpots = []; headGlow = [];
+  const dim = DIMS[selected] || DIMS.m4c, front = dim.length / 2 - 0.05;
+  for (const side of [-1, 1]) {
+    const spot = new THREE.SpotLight(0xd8ecff, 0, 45, 0.46, 0.65, 1.0);
+    spot.position.set(side * 0.62, 0.68, front);
+    spot.target.position.set(side * 0.85, 0, front + 30);
+    rig.root.add(spot, spot.target); headSpots.push(spot);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xcfe6ff, transparent: true, opacity: 0.38,
+      blending: THREE.AdditiveBlending, depthWrite: false }));
+    glow.position.set(side * 0.62, 0.68, front + 0.06); glow.scale.setScalar(0.38);
+    rig.root.add(glow); headGlow.push(glow);
+  }
+  applyLights();
+}
+function applyLights() {
+  for (const s of headSpots) s.intensity = lightsOn ? 520 : 0;
+  for (const g of headGlow) g.visible = lightsOn;
+}
+addEventListener('keydown', e => {
+  if (e.code === 'KeyL' && !e.repeat && playing) {
+    e.preventDefault(); e.stopImmediatePropagation();
+    lightsOn = !lightsOn; applyLights();
+    setStatus(lightsOn ? 'Phares allumés' : 'Phares éteints');
+  }
+}, true);
+
+// ----- son personnage BMW Drive : costume, cravate, lunettes de soleil -----
+let suit = null, suitMixer = null, suitActions = {}, suitPrev = null, suitSpeed = 0;
+async function loadSuit() {
+  try {
+    const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+    const gltf = await loader.loadAsync('models/suit.glb');
+    const model = gltf.scene;
+    model.rotation.y = Math.PI / 2; model.scale.setScalar(0.96); model.position.y = -0.010;
+    let headBone = null;
+    model.traverse(o => {
+      if (o.isMesh) {
+        o.castShadow = true; o.frustumCulled = false;
+        (Array.isArray(o.material) ? o.material : [o.material]).forEach(mt => {
+          if (/^Suit$/i.test(mt.name)) mt.color.setHex(0x2a3d5c);
+          if (/^Tie$/i.test(mt.name)) mt.color.setHex(0x8a1626);
+          if (/^White$/i.test(mt.name)) mt.color.setHex(0xf4f6f8);
+          if (/^Skin$/i.test(mt.name)) mt.color.setHex(0xe0aa7e);
+          if (/^Hair$/i.test(mt.name)) mt.color.setHex(0x2b1d13);
+          if (/^Black$/i.test(mt.name)) mt.color.setHex(0x14161a);
+        });
+      }
+      if (o.isBone && /^head$/i.test(o.name)) headBone = o;
+    });
+    if (headBone) { // lunettes de soleil, échelle d'os centimètres comme dans son jeu
+      const glassM = new THREE.MeshStandardMaterial({ color: 0x0a0d12, roughness: 0.15, metalness: 0.6 });
+      const glasses = new THREE.Group(); glasses.scale.setScalar(0.01);
+      for (const sd of [-1, 1]) {
+        const lens = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.042, 0.014), glassM);
+        lens.position.set(sd * 0.044, 0, 0); lens.rotation.y = -sd * 0.16; glasses.add(lens);
+        const temple = new THREE.Mesh(new THREE.BoxGeometry(0.010, 0.009, 0.165), glassM);
+        temple.position.set(sd * 0.081, 0.014, -0.078); glasses.add(temple);
+      }
+      const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.009, 0.012), glassM);
+      bridge.position.set(0, 0.008, 0); glasses.add(bridge);
+      glasses.position.set(0, 0.00105, 0.00128);
+      glasses.traverse(o => { o.frustumCulled = false; });
+      headBone.add(glasses);
+    }
+    suit = new THREE.Group(); suit.add(model); suit.visible = false;
+    window.__PMD?.scene?.add(suit);
+    suitMixer = new THREE.AnimationMixer(model);
+    for (const clip of gltf.animations) {
+      const key = /Idle_Neutral$/i.test(clip.name) ? 'idle' : /\|Walk$/i.test(clip.name) ? 'walk' : /\|Run$/i.test(clip.name) ? 'run' : null;
+      if (key && !suitActions[key]) { const a = suitMixer.clipAction(clip); a.play(); suitActions[key] = a; }
+    }
+  } catch (e) { setStatus('Personnage non chargé : ' + e.message); }
+}
+loadSuit();
+let lastSuitT = performance.now();
+(function suitLoop(now) {
+  requestAnimationFrame(suitLoop);
+  const dt = Math.min(0.05, (now - lastSuitT) / 1000); lastSuitT = now;
+  const P = window.__PMD; if (!P) return;
+  // personnage d'origine masqué, le sien à la place
+  if (P.pedestrian) { P.pedestrian.sprite.visible = false; P.pedestrian.sil.visible = false; }
+  if (P.avatar?.root) P.avatar.root.visible = false;
+  if (P.vehicle?.rig?.driver) P.vehicle.rig.driver.visible = false;
+  if (!suit) return;
+  const onFoot = !!P.onFoot, car = P.car;
+  suit.visible = onFoot && playing;
+  if (!suit.visible) { suitPrev = null; return; }
+  const y = P.groundY(car.x, car.z) + (car.deck || 0);
+  suit.position.set(car.x, y, car.z);
+  suit.rotation.y = car.th - Math.PI / 2;
+  if (suitPrev) {
+    const v = Math.hypot(car.x - suitPrev.x, car.z - suitPrev.z) / Math.max(dt, 0.001);
+    suitSpeed += (Math.min(v, 9) - suitSpeed) * Math.min(1, dt * 8);
+  }
+  suitPrev = { x: car.x, z: car.z };
+  const w = { idle: suitSpeed < 0.25 ? 1 : 0, walk: suitSpeed >= 0.25 && suitSpeed < 3.4 ? 1 : 0, run: suitSpeed >= 3.4 ? 1 : 0 };
+  for (const k in suitActions) suitActions[k].setEffectiveWeight(w[k] || 0);
+  if (suitMixer) suitMixer.update(dt);
+})(performance.now());
+
+// phares reconstruits quand la BMW change ou le rig est refait
+let headRig = null;
+setInterval(() => {
+  const rig = window.__PMD?.vehicle?.rig;
+  if (rig?.root && (rig !== headRig || !headSpots.length || headSpots[0].parent !== rig.root)) {
+    headRig = rig; buildHeadlights(rig);
+  }
+}, 700);
+
+// ----- ses roues : rotation et braquage de sa physique (Ackermann inclus) -----
+let wheelPivots = [], wheelModel = null;
+function splitMergedWheels(mesh, rig) {
+  // M4 : les 4 roues sont un seul mesh. On sépare les triangles par coin,
+  // sans toucher à la carrosserie, pour pouvoir les animer une par une.
+  const geo = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry;
+  const pos = geo.attributes.position, groups = [[], [], [], []], tireGroups = [[], [], [], []];
+  mesh.updateWorldMatrix(true, false);
+  const inv = new THREE.Matrix4().copy(rig.root.matrixWorld).invert();
+  const m = new THREE.Matrix4().multiplyMatrices(inv, mesh.matrixWorld);
+  const v = new THREE.Vector3();
+  const dimW = DIMS[selected] || DIMS.m4c;
+  for (let i = 0; i < pos.count; i += 3) {
+    v.set(0, 0, 0);
+    for (let j = 0; j < 3; j++) v.add(new THREE.Vector3().fromBufferAttribute(pos, i + j));
+    v.multiplyScalar(1 / 3).applyMatrix4(m);
+    const idx = (v.z > 0 ? 0 : 2) + (v.x > 0 ? 1 : 0); // FL FR RL RR, avant = +Z
+    // pneu = couronne extérieure autour du centre de roue, jante = intérieur
+    const cz = (idx < 2 ? 1 : -1) * dimW.wheelbase / 2;
+    const r = Math.hypot(v.y - 0.36, v.z - cz);
+    (r > 0.255 ? tireGroups : groups)[idx].push(i);
+  }
+  const tireMat = new THREE.MeshStandardMaterial({ color: 0x101112, roughness: 0.94, metalness: 0 });
+  const out = [];
+  for (let g = 0; g < 4; g++) {
+   for (const [tris, mat] of [[groups[g], mesh.material], [tireGroups[g], tireMat]]) {
+    if (!tris.length) continue;
+    groups[g] = tris;
+    const ng = new THREE.BufferGeometry();
+    for (const name in geo.attributes) {
+      const a = geo.attributes[name], arr = new a.array.constructor(groups[g].length * 3 * a.itemSize);
+      groups[g].forEach((tri, t) => {
+        for (let j = 0; j < 3; j++) for (let c = 0; c < a.itemSize; c++)
+          arr[(t * 3 + j) * a.itemSize + c] = a.array[(tri + j) * a.itemSize + c];
+      });
+      ng.setAttribute(name, new THREE.BufferAttribute(arr, a.itemSize));
+    }
+    const nm = new THREE.Mesh(ng, mat);
+    nm.castShadow = true;
+    mesh.parent.add(nm); nm.position.copy(mesh.position); nm.quaternion.copy(mesh.quaternion); nm.scale.copy(mesh.scale);
+    out.push({ mesh: nm, corner: g });
+   }
+  }
+  mesh.visible = false;
+  return out;
+}
+function setupWheels() {
+  const rig = window.__PMD?.vehicle?.rig;
+  if (!rig?.root || !bmwGroup || wheelModel === bmwGroup) return;
+  wheelModel = bmwGroup; wheelPivots = [];
+  rig.root.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(rig.root.matrixWorld).invert();
+  const candidates = [];
+  bmwGroup.traverse(o => {
+    if (!o.isMesh || !o.visible) return;
+    o.geometry.computeBoundingBox();
+    const b = o.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+    const sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+    const named = /wheel|tire|tyre|rim/i.test(o.name) || /wheel|tire|tyre|rim/i.test(o.parent?.name || '');
+    if ((named && sz.y < 1.0 && c.y < 0.6) || (c.y < 0.55 && Math.abs(c.x) > 0.45 && Math.abs(c.z) > 0.8 && Math.max(sz.x, sz.y, sz.z) < 1.1 && sz.y > 0.45))
+      candidates.push({ mesh: o, c, sz, named });
+  });
+  // mesh fusionné des 4 roues (M4) : un seul candidat très large/long
+  const merged = candidates.filter(k => Math.max(k.sz.x, k.sz.z) > 1.6);
+  let parts = [];
+  if (merged.length) {
+    for (const k of merged) parts.push(...splitMergedWheels(k.mesh, rig));
+    candidates.length = 0;
+  } else {
+    for (const k of candidates) parts.push({ mesh: k.mesh, corner: (k.c.z > 0 ? 0 : 2) + (k.c.x > 0 ? 1 : 0), c: k.c });
+  }
+  rig.root.updateMatrixWorld(true);
+  const byCorner = [[], [], [], []];
+  for (const p of parts) byCorner[p.corner].push(p.mesh);
+  const dim = DIMS[selected] || DIMS.m4c;
+  for (let corner = 0; corner < 4; corner++) {
+    if (!byCorner[corner].length) continue;
+    const front = corner < 2, right = corner % 2 === 1;
+    const pivot = new THREE.Group();
+    pivot.position.set((right ? 1 : -1) * (dim.width / 2 - 0.14), 0.36, (front ? 1 : -1) * dim.wheelbase / 2);
+    pivot.rotation.order = 'YXZ';
+    rig.root.add(pivot);
+    for (const mesh of byCorner[corner]) pivot.attach(mesh);
+    wheelPivots.push({ pivot, corner, front });
+  }
+  window.__PMD_WHEELS = wheelPivots.length;
+  if (wheelPivots.length) setStatus(car().name + ' prête, roues animées');
+}
+setInterval(setupWheels, 900);
+
+// ----- sa fumée pneus légère (drift, frein à main, patinage) -----
+const smokePool = [];
+{
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+  const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(235,238,242,.85)'); gr.addColorStop(1, 'rgba(235,238,242,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(cv);
+  for (let i = 0; i < 14; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false }));
+    sp.visible = false; sp.userData = { life: 0, vx: 0, vy: 0, vz: 0 };
+    smokePool.push(sp);
+  }
+}
+let smokeAcc = 0, lastSmokeT = performance.now();
+(function smokeLoop(now) {
+  requestAnimationFrame(smokeLoop);
+  const dt = Math.min(0.05, (now - lastSmokeT) / 1000); lastSmokeT = now;
+  const P = window.__PMD; if (!P?.scene || !P.car) return;
+  for (const sp of smokePool) if (!sp.parent) P.scene.add(sp);
+  const car = P.car, st = car._bmw;
+  // roues : angles et braquages calculés par sa physique
+  if (st?.wheelAngles) for (const w of wheelPivots) {
+    w.pivot.rotation.y = w.front ? -(st.wheelSteers?.[w.corner] || 0) : 0;
+    w.pivot.rotation.x = st.wheelAngles[w.corner] || 0;
+  }
+  const drifting = playing && !P.onFoot && st && Math.abs(car.vf) > 6 &&
+    ((st.drift || 0) > 0.3 || Math.abs(car.slip || 0) > 0.22 || car.hb);
+  if (drifting) {
+    smokeAcc += dt * 7;
+    while (smokeAcc >= 1) {
+      smokeAcc -= 1;
+      const sp = smokePool.find(s => s.userData.life <= 0); if (!sp) break;
+      const sn = Math.sin(car.th), cs = Math.cos(car.th), side = Math.random() < 0.5 ? -1 : 1;
+      sp.position.set(car.x - sn * 1.45 + cs * 0.8 * side,
+        P.groundY(car.x, car.z) + (car.deck || 0) + 0.22,
+        car.z - cs * 1.45 - sn * 0.8 * side);
+      sp.userData = { life: 0.9, vx: car.vx * 0.22, vy: 0.7, vz: car.vz * 0.22 };
+      sp.visible = true;
+    }
+  }
+  for (const sp of smokePool) {
+    if (sp.userData.life <= 0) { sp.visible = false; continue; }
+    sp.userData.life -= dt;
+    sp.position.x += sp.userData.vx * dt; sp.position.y += sp.userData.vy * dt; sp.position.z += sp.userData.vz * dt;
+    const t = 1 - Math.max(0, sp.userData.life) / 0.9;
+    sp.scale.setScalar(0.7 + t * 1.6);
+    sp.material.opacity = 0.16 * (1 - t);
+  }
+})(performance.now());
+
+// touches de son jeu : K klaxon, T respawn, X warnings (déjà), C caméra (déjà)
+addEventListener('keydown', e => {
+  if (!playing || e.repeat) return;
+  if (e.code === 'KeyK') dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyH', key: 'h' }));
+  if (e.code === 'KeyT' && window.__PMD?.car) {
+    const c = window.__PMD.car;
+    window.__PMD.vehicle.placeAt(c.x, c.z);
+    if (c._bmw) c._bmw = null;
+    setStatus('Respawn sur la route');
+  }
+});
+addEventListener('keyup', e => {
+  if (e.code === 'KeyK') dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyH', key: 'h' }));
+});

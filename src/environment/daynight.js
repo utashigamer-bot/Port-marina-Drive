@@ -901,7 +901,7 @@ export function createDayNight({ scene, renderer, sun, sky, hemi, camera, game, 
   scene.add(beamGroup);
   function updateHeadlights(on) {
     if (!car) return;
-    if (car.stripped || car.kind === 'horse' || car.onFoot) on = 0; // the ZEN gag strips the lights, the race sulky has none, and a player on foot carries no headlights (the owner, 6 December 2026)
+    if (window.__PMD_BMW || car.stripped || car.kind === 'horse' || car.onFoot) on = 0; // Port Marina Drive : phares BMW Drive à la place // the ZEN gag strips the lights, the race sulky has none, and a player on foot carries no headlights (the owner, 6 December 2026)
     beamGroup.visible = on > 0.01;
     if (!beamGroup.visible) return;
     decalMat.opacity = on * 1.0; coneMat.opacity = on * 0.1;
@@ -956,7 +956,7 @@ export function createDayNight({ scene, renderer, sun, sky, hemi, camera, game, 
       spot.position.set(car.x + sn * 1.3, gy + 0.9, car.z + cs * 1.3);
       spot.target.position.set(car.x + sn * 14, gy - 0.2, car.z + cs * 14);
     }
-    spot.intensity = (!car || car.stripped || car.kind === 'horse' || car.onFoot) ? 0 : 90 * headOn;
+    spot.intensity = (window.__PMD_BMW || !car || car.stripped || car.kind === 'horse' || car.onFoot) ? 0 : 90 * headOn;
     holdDark(holdLights && spot.intensity === 0);
   }
   function setLightHold(v) {

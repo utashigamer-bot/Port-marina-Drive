@@ -35,17 +35,17 @@ const TAG_K = 0.3;   // map scale (px per metre) from which a tag can be tapped 
 const VIEW_KEY = 'palermoDrive.mapView';   // where the map was looking and how close, so it opens there again (the owner, 6 Dec 2026: no reset on every opening)
 
 const L = {
-  spot: ['Puastu ri paittenza', 'Start place'], granita: ['Granita', 'Granita kiosk'], grill: ['Stigghiola e pollanche', 'Stigghiola and corn stalls'], manci: ['Manci', 'Manci'], tour: ['Tour râ Morti', 'Tour of Death'], sciarpi: ['Sciaippi rosanero', 'Rosanero scarves'], shrine: ['Santuzza', 'Santuzza shrine'], memorial: ['Àrbuli râ mimoria', 'Memorial trees'], stele: ['Lapidi', 'Memorial stones'], school: ['Scola', 'School'], club: ['Zsa Zsa Mon Amour', 'Zsa Zsa Mon Amour (club)'], friend: ['Amicu', 'Friend'],
-  lapino: ['Lapini · Panelle, spinciuni e aranci', 'Food vans · Panelle, spinciuni and oranges'],
-  arrotino: ['Arrotino: Garage a mità prezzu', 'Arrotino: Garage at half price'],
-  tape: ['Cassetta', 'Tape'], tapeGot: ['Cassetta pigghiata', 'Tape collected'], player: ['N’avutru ca ghiuoca', 'Another player'], legend: ['Legenda', 'Legend'],
-  here: ['Pàitti ri ccà', 'Start here'], events: ['Eventi', 'Events'], you: ['Sì ccà', 'You are here'],
-  fare: ['Cliente', 'Fare'], carro: ['Fistinu', 'Festino float'], urgent: ['Cuoissa ri prescia', 'Urgent fare'], food: ['Manciari', 'Food'], pub: ['Pub', 'Pub'], race: ['Cuoissa', 'Race'], rave: ['Rave', 'Rave'], leaf: ['Fuogghi', 'Leaves'], horns: ['Missioni', 'Mission'], dump: ['Discarica', 'Landfill'], penna: ['Pinni', 'Pens'], night: ['ri notti', 'at night'],
-  zin: ['Cchiù ranni', 'Zoom in'], zout: ['Cchiù nicu', 'Zoom out'],
-  drive: ['Pòrtami ḍḍà', 'Take me there'], unpin: ['Lassa u puntu', 'Remove pin'], mine: ['Puntu signatu', 'Your pin'],
-  hintPad: ['Livetta manca: movi · ritta: puntaturi · A: clicca o metti u puntu · LT e RT: zoom · X: eventi · Y: lista', 'Left stick: pan · right stick: pointer · A: click or drop a pin · LT and RT: zoom · X: events · Y: list'],
-  tagS: ['Scrittu SUCA', 'SUCA tag'], tag8: ['Scrittu 800A', '800A tag'], tags: ['Scritti SUCA e 800A', 'SUCA and 800A tags'], tagGot: ['Pigghiatu', 'Collected'], tagNew: ['Ancora a pigghiari', 'Not collected yet'],   // DRAFTS (Cademia Siciliana check)
-  hint: ['Frecci: movi · + e −: zoom · Tab: puasti · E: eventi · P: puntu · L: lista', 'Arrows: pan · + and −: zoom · Tab: places · E: events · P: pin · L: list'],
+  spot: ['Puastu ri paittenza', 'Point de départ'], granita: ['Granita', 'Kiosque à granita'], grill: ['Stigghiola e pollanche', 'Stands grillades et maïs'], manci: ['Manci', 'Manci'], tour: ['Tour râ Morti', 'Tour de la Mort'], sciarpi: ['Sciaippi rosanero', 'Écharpes rosanero'], shrine: ['Santuzza', 'Autel Santuzza'], memorial: ['Àrbuli râ mimoria', 'Arbres du souvenir'], stele: ['Lapidi', 'Pierres du souvenir'], school: ['Scola', 'École'], club: ['Zsa Zsa Mon Amour', 'Zsa Zsa Mon Amour (club)'], friend: ['Amicu', 'Ami'],
+  lapino: ['Lapini · Panelle, spinciuni e aranci', 'Food trucks · panelle, spinciuni et oranges'],
+  arrotino: ['Arrotino: Garage a mità prezzu', 'Arrotino : garage à moitié prix'],
+  tape: ['Cassetta', 'Tape'], tapeGot: ['Cassetta pigghiata', 'Cassette récupérée'], player: ['N’avutru ca ghiuoca', 'Autre joueur'], legend: ['Legenda', 'Légende'],
+  here: ['Pàitti ri ccà', 'Partir d’ici'], events: ['Eventi', 'Événements'], you: ['Sì ccà', 'Tu es ici'],
+  fare: ['Cliente', 'Client'], carro: ['Fistinu', 'Char du Festino'], urgent: ['Cuoissa ri prescia', 'Client urgent'], food: ['Manciari', 'Nourriture'], pub: ['Pub', 'Pub'], race: ['Cuoissa', 'Course'], rave: ['Rave', 'Rave'], leaf: ['Fuogghi', 'Feuilles'], horns: ['Missioni', 'Mission'], dump: ['Discarica', 'Décharge'], penna: ['Pinni', 'Stylos'], night: ['ri notti', 'la nuit'],
+  zin: ['Cchiù ranni', 'Zoomer'], zout: ['Cchiù nicu', 'Dézoomer'],
+  drive: ['Pòrtami ḍḍà', 'M’y conduire'], unpin: ['Lassa u puntu', 'Retirer le point'], mine: ['Puntu signatu', 'Ton point'],
+  hintPad: ['Livetta manca: movi · ritta: puntaturi · A: clicca o metti u puntu · LT e RT: zoom · X: eventi · Y: lista', 'Stick gauche : déplacer · stick droit : pointeur · A : cliquer ou poser un point · LT et RT : zoom · X : événements · Y : liste'],
+  tagS: ['Scrittu SUCA', 'Tag SUCA'], tag8: ['Scrittu 800A', 'Tag 800A'], tags: ['Scritti SUCA e 800A', 'Tags SUCA et 800A'], tagGot: ['Pigghiatu', 'Récupéré'], tagNew: ['Ancora a pigghiari', 'Pas encore récupéré'],   // DRAFTS (Cademia Siciliana check)
+  hint: ['Frecci: movi · + e −: zoom · Tab: puasti · E: eventi · P: puntu · L: lista', 'Flèches : déplacer · + et − : zoom · Tab : lieux · E : événements · P : point · L : liste'],
 };
 const KIND = ICON_COLOR;
 const SCHOOL_K = 0.12;                 // px per metre from which the schools show (the zoom at which the places get their names)

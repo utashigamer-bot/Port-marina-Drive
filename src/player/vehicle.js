@@ -41,6 +41,7 @@ import { facadeOffset } from './camera-sides.js';
 import { createCameraClear } from './camera-clear.js';   // the chase camera stays under tunnel roofs, gate vaults and flyover decks
 import { sfx } from '../audio/sfx.js';
 import { footprintOf } from './player-footprint.js';
+import { physicsStep as bmwPhysicsStep, gearForSpeed as bmwGear } from '../bmw-physics.js'; // Port Marina Drive : conduite/physique BMW Drive de Léo-Paul
 
 const PI = Math.PI, TAU = PI * 2;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
@@ -395,6 +396,61 @@ export function createVehicle(env) {
     const rate = sIn === 0 ? 10 : (car.sIn === 0 || Math.sign(sIn) === Math.sign(car.sIn) ? 6.5 : 13);
     car.sIn += (sIn - car.sIn) * Math.min(1, rate * dt);
     car.thr += ((up ? 1 : 0) - car.thr) * Math.min(1, 9 * dt);
+
+    // Port Marina Drive : sa conduite BMW Drive remplace celle d'origine.
+    // Sol et murs de Palerme, streaming/optimisation inchangés.
+    if (window.__PMD_BMW && !car.onFoot && !flying && !(car.wet > 0.05)) {
+      let st = car._bmw;
+      if (!st || Math.hypot(st.x - car.x, st.z - car.z) > 6) {
+        st = car._bmw = { x: car.x, z: car.z, heading: car.th - PI / 2, vx: car.vx, vz: car.vz };
+      }
+      const segs = [];
+      walls2d.query(car.x - 8, car.z - 8, car.x + 8, car.z + 8, w => {
+        if (w.rampGate && !w.rampGate(car.x, car.z, undefined)) return;
+        if (w.lv !== undefined && Math.abs(groundY(car.x, car.z) + (car.deck || 0) - w.lv) > 2.6) return;
+        segs.push({ seg: true, x1: w[0], z1: w[1], x2: w[2], z2: w[3], r: 0 });
+      });
+      const dim = window.__PMD_BMW_DIM || { length: 4.8, width: 1.92, wheelbase: 2.9 };
+      const out = bmwPhysicsStep(st, {
+        gas: up || (car.touchForward > 0.1) ? 1 : 0,
+        brake: (keys.KeyS || keys.ArrowDown || car.touchForward < -0.1) ? 1 : 0,
+        hand: !!keys.Space, steer: sIn, boost: nosKey, engineOn: true,
+      }, dt, {
+        wheelbase: dim.wheelbase, wheelRadius: 0.36, accel: 10.5, vmax: 69.4,
+        brakeDecel: 15.8, latAccel: 22, mapLimit: 1e9, carLength: dim.length, carWidth: dim.width, gearCount: 8,
+        surfacePlan: { getGroundHeight: (x, z) => {
+          const l = hooks.level ? hooks.level(x, z, groundY(car.x, car.z) + (car.deck || 0) + 0.3) : NaN;
+          return Number.isFinite(l) ? l : groundY(x, z) + (raisedMask(x, z) ? CURB : 0);
+        } },
+      }, segs);
+      car.x = st.x; car.z = st.z; car.vx = st.vx; car.vz = st.vz;
+      car.th = st.heading + PI / 2; car.vf = out.vf; car.w = st.yawRate || 0;
+      car.steer = st.steer || 0; car.ax = out.ax; car.ay = out.ay;
+      car.drift = st.drift || 0; car.slip = Math.atan2(-(out.vr || 0), Math.max(1, Math.abs(out.vf)));
+      car.hb = !!keys.Space && Math.abs(out.vf) > 1;
+      car.braking = !!(keys.KeyS || keys.ArrowDown) && out.vf > 0.5;
+      car.skid = out.drifting ? 0.8 : 0; car.scrape = out.hit ? Math.abs(out.vf) : 0;
+      const gg = bmwGear(out.vf, 69.4, false, null);
+      car.gear = Math.max(1, parseInt(gg.gear, 10) || 1); car.rpm = gg.rpm;
+      car.lastVf = out.vf; car.nosOn = out.boosting; car.nosAmt = out.boosting ? 1 : 0;
+      if (out.hit && Math.abs(out.vf) > 4) hitMag = Math.max(hitMag, 2);
+      // caisse : roulis/tangage de son jeu + relief sous les roues
+      const sn2 = Math.sin(car.th), cs2 = Math.cos(car.th);
+      const side2 = (groundY(car.x + cs2 * 0.8, car.z - sn2 * 0.8) - groundY(car.x - cs2 * 0.8, car.z + sn2 * 0.8)) / 1.6;
+      const rollT = clamp(out.ay * 0.0045, -0.07, 0.07) + Math.atan(side2) + (st.tireRoll || 0) * 0.5;
+      const pitchT = clamp(-out.ax * 0.005, -0.06, 0.06) + (st.tirePitch || 0) * 0.5;
+      settleBody(car, T, rollT, pitchT, dt);
+      const gb = groundY(car.x, car.z);
+      const ly = hooks.level ? hooks.level(car.x, car.z, gb + (car.deck || 0) + 0.3) : NaN;
+      const tgt = Number.isFinite(ly) ? ly - gb : 0;
+      car.deck = (car.deck || 0) + (tgt - (car.deck || 0)) * Math.min(1, 20 * dt);
+      if (Math.abs(car.deck) < 0.002) car.deck = 0;
+      car.lift += ((raisedMask(car.x, car.z) ? CURB : 0) + car.deck - car.lift) * Math.min(1, 25 * dt);
+      car.hopV += (-170 * car.hop - 8 * car.hopV) * dt; car.hop += car.hopV * dt;
+      car.spin += out.vf * dt / 0.36;
+      car.lean = clamp(car.roll / 0.07, -1, 1) * 0.2; car.tip = 0;
+      return;
+    }
 
     let sn = Math.sin(car.th), cs = Math.cos(car.th);
     let vf = car.vx * sn + car.vz * cs, vl = car.vx * cs - car.vz * sn;
@@ -1083,6 +1139,9 @@ export function createVehicle(env) {
   let blessed = false, boosted = false;   // the Santuzza's stat ticks are in T (see applyPreset)
   function applyPreset(type) {
     Object.assign(T, BASE, PRESET[type] || {});
+    // Port Marina Drive : taille réelle BMW (M4/M3 4,80 m, X5 M 4,94 m), caméra et roulis de son jeu
+    Object.assign(T, { L: 2.9, R: 0.95, AXLE: 1.55, probes: [1, -1], camK: 1.08, camH: 1.45, eye: 1.35, nose: 2.2,
+      rollGain: 0.0045, rollMax: 0.07, pitchK: 0.005, pitchMax: 0.06, tipA0: 99, tipMax: 0, lock: 0.55 });
     // Use the actual wall probes, including single-track vehicles.
     car.navWidthDm = Math.ceil(10 * (2 * T.R + (T.probes?.length > 2 ? 1.1 : 0.7)));
     car.foot = streetData ? footprintOf(PRESET[type],streetData) : GARAGE_FOOTPRINTS[type] || GARAGE_FOOTPRINTS.calessino;   // what the traffic collides with (src/player/player-footprint.js)
@@ -1574,8 +1633,8 @@ export function createVehicle(env) {
   let parkedId = 1, activeVehicleId = 1;
   api.activeVehicleId = () => activeVehicleId;
   api.getDimensions = (out = {}) => {
-    out.length = streetData?.length || rig?.A?.len || 3.2;
-    out.width = streetData?.width || Math.max(1, (rig?.A?.track || 0.7) * 2.2);
+    const dim = window.__PMD_BMW_DIM || { length: 4.8, width: 1.92 };
+    out.length = dim.length; out.width = dim.width;
     return out;
   };
   api.streetInfo = () => streetData ? { id: activeVehicleId, model: streetData.model, color: streetData.color?.getHex?.() ?? null, ...api.getDimensions() } : null;

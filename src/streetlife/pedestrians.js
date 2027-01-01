@@ -85,6 +85,20 @@ function sideOf(s, c, was) {
 }
 
 export function createPedestrians(env) {
+  // Port Marina Drive : piétons retirés à la demande de Léo-Paul (ils faisaient
+  // buguer pour rien). Circulation et journaux qui volent sont gardés.
+  if (typeof window !== 'undefined' && window.__PMD_NO_PEDS !== false) {
+    const stats = { ms: 0, avgMs: 0, maxMs: 0, count: 0, target: 0, tileMs: 0, tiles: 0, workerBlocks: 0 };
+    const base = { update() {}, draw() {}, collidePlayer() {}, collideFoot: () => false, stats,
+      strikeNearest: () => null, strikeAround: () => 0, recruit: () => [], nearestPerson: () => null,
+      fling: () => false, puppet: () => null, spawnScripted: () => -1, spawnCrowd: () => [],
+      removeCrowd() {}, crowdFamilies: () => [], walkTo() {}, face() {}, attachTo() {}, detach() {},
+      remove() {}, spawnRider: () => -1, spawnDancer: () => -1, dance() {}, setSolids() {},
+      walkAt: () => 0, info: () => null, setBounce() {}, near: () => 0, onKnock() {}, bindGame() {},
+      stimulus() {}, is3D: () => false, sunAt: () => null, mind: () => ({ n: 0 }),
+      night: () => ({ night: false, k: 0, hour: null }) };
+    return new Proxy(base, { get: (t, k) => k in t ? t[k] : () => null });
+  }
   const { scene, camera, car, groundY, raisedMask, CURB, walls2d, D, world, props } = env;   // world: the tile streamer (src/city/world.js), always present
   const params = new URLSearchParams(location.search);
   // The people are drawn from layers of the Universal LPC Spritesheet Character Generator plus our own painted details, prebuilt into one atlas by tools/lpc/build.mjs

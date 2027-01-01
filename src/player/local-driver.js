@@ -207,6 +207,7 @@ export function localDriver({ scene, vehicle, driver, car, sun, shadow }) {
     } else shadow.visible = false;
   }
   function draw(dt, sprite, jump, turn, water, swing, fight, hop) {
+    if (window.__PMD_BMW) { root.visible = false; return; } // Port Marina Drive : personnage BMW Drive à la place
     time += dt;
     model.material.color.setScalar(.45 + .55 * Math.min(1,sun.intensity/2.9));
     const cab = syncCab();
@@ -237,7 +238,7 @@ export function localDriver({ scene, vehicle, driver, car, sun, shadow }) {
       }
     }
   }
-  return { start, reset, advance, draw, doorZ, busy:()=>!!motion,
+  return { start, reset, advance, draw, doorZ, root, busy:()=>!!motion,
     get steps() { return root.userData.steps || 0; },
     get doorOpen() { return Math.max(Math.abs(controls.door || 0), Math.abs(controls.otherDoor || 0)); },
     walkingLocked:()=>motion?.action==='exit' && motion.phase<.85,

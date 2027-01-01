@@ -981,7 +981,7 @@ export function setupUI({ getMobile, getArrotini, cloud, game, goals, applySetti
       case 'quit': return quit();
       case 'radioNext': getRadio?.()?.next(); return;
       case 'radioStation': { const r = getRadio?.(); if (!r) return; r.unlock(); r.setStation(); return; }   // the next station; a radio not started yet starts on it
-      case 'radioPower': { const r = getRadio?.(); if (!r) return; const first = idleAtDown; idleAtDown = false; if (first || r.view.mode === 'idle') r.unlock(); else r.toggle(); return; }   // the very first tap only starts the radio, it does not also switch it off
+      case 'radioPower': { const r = getRadio?.(); if (!r) return; const first = idleAtDown; idleAtDown = false; if (first || r.view?.mode === 'idle') r.unlock(); else r.toggle(); return; }   // the very first tap only starts the radio, it does not also switch it off
       case 'qCam': vehicle.cycleCamera?.(); return;
       case 'hudBag':
         hudOpen(false);
@@ -1869,7 +1869,7 @@ export function setupUI({ getMobile, getArrotini, cloud, game, goals, applySetti
   addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && (e.movementX || e.movementY)) setKb(false); }, true);
 
   let idleAtDown = false;   // the radio had not started when this press began: the first gesture starts it (src/audio/radio.js), and the press on the play button must not undo that
-  addEventListener('pointerdown', () => { const r = getRadio?.(); idleAtDown = !!r && r.view.mode === 'idle'; if (idleAtDown) setTimeout(() => { idleAtDown = false; }, 700); }, true);
+  addEventListener('pointerdown', () => { const r = getRadio?.(); idleAtDown = !!r && r.view?.mode === 'idle'; if (idleAtDown) setTimeout(() => { idleAtDown = false; }, 700); }, true);
   setupPress(); pressBlocker(e => ui.contains(e.target) && (busy || (e.detail && now() < lockUntil)));   // the echo: none for the taps dropped just below
   // pointer: one delegated click handler (click, not pointerdown, so a tap never lands on the next screen)
   ui.addEventListener('click', e => {
