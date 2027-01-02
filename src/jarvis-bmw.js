@@ -5,26 +5,67 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../vendor/addons/libs-meshopt.js';
+import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
 import { bmwSoundStart, bmwSoundUpdate, bmwHorn, pmdMusicStart, pmdMusicSet } from './bmw-sound.js';
 
 // Données constructeur indicatives (versions de référence, vérifiées le 2027-01-01) :
 // M4 Competition 510 ch/650 Nm/3,9 s, M3 480 ch/550 Nm/4,2 s, X5 M Competition 625 ch/750 Nm/3,9 s.
 const CARS = [
-  { id: 'm4c', name: 'BMW M4 Competition', short: 'M4 Competition', file: 'models/bmw-m4-competition.glb', L: 4.80, credit: 'SRT Performance (CC BY 4.0)',
-    cat: 'Coupé sport', tag: 'Le coupé M, précis et joueur', bg: 'assets/ui/slide-m4-nuit.jpg',
-    power: '510 ch', torque: '650 Nm', accel: '3,9 s', top: '250 km/h', engine: '6 cylindres en ligne 3,0 L biturbo (S58)',
-    gearbox: 'Automatique M 8 rapports', drive: 'Propulsion', weight: '≈ 1 725 kg', seats: '4 places',
-    bars: { Vitesse: 92, Accélération: 94, 'Tenue de route': 96 } },
-  { id: 'm3', name: 'BMW M3', short: 'M3', file: 'models/bmw-m3.glb', L: 4.80, credit: 'Black Snow (CC BY 4.0)',
-    cat: 'Berline sport', tag: 'La berline M, équilibrée au quotidien', bg: 'assets/ui/slide-m3-cote.jpg',
-    power: '480 ch', torque: '550 Nm', accel: '4,2 s', top: '250 km/h', engine: '6 cylindres en ligne 3,0 L biturbo (S58)',
-    gearbox: 'Manuelle 6 rapports', drive: 'Propulsion', weight: '≈ 1 705 kg', seats: '5 places',
-    bars: { Vitesse: 88, Accélération: 88, 'Tenue de route': 93 } },
-  { id: 'x5m', name: 'BMW X5 M Competition', short: 'X5 M Competition', file: 'models/bmw-x5.glb', L: 4.94, credit: 'David_Holiday (CC BY 4.0)',
-    cat: 'SUV haute performance', tag: 'Le SUV M, le V8 qui pousse fort', bg: 'assets/ui/slide-x5-port.jpg',
-    power: '625 ch', torque: '750 Nm', accel: '3,9 s', top: '250 km/h', engine: 'V8 4,4 L biturbo',
-    gearbox: 'Automatique M 8 rapports', drive: 'Transmission intégrale M xDrive', weight: '≈ 2 475 kg', seats: '5 places',
-    bars: { Vitesse: 90, Accélération: 94, 'Tenue de route': 84 } },
+  { id:'m2', name:'BMW M2', short:'M2', file:'models/bmw-m2.glb', L:4.58, W:1.89, wheelbase:2.75, gears:8, accel:10.8, vmax:69.4, credit:'Manuel Contento (CC BY 4.0)',
+    cat:'Coupé · G87 (2024)', tag:'Compacte et rageuse', bg:'assets/ui/slide-m4-nuit.jpg',
+    power:'480 ch', torque:'600 Nm', accelTxt:'4,0 s', top:'250 km/h', engine:'6 cylindres 3,0 L biturbo (S58)',
+    gearbox:'Automatique M 8 rapports', drive:'Propulsion', weight:'≈ 1 725 kg', seats:'4 places',
+    bars:{Vitesse:90,Accélération:92,'Tenue de route':95} },
+  { id:'m3', name:'BMW M3', short:'M3', file:'models/bmw-m3.glb', L:4.80, W:1.90, wheelbase:2.86, gears:6, accel:10.2, vmax:69.4, credit:'Black Snow (CC BY 4.0)',
+    cat:'Berline · G80', tag:'La berline M, équilibrée au quotidien', bg:'assets/ui/slide-m3-cote.jpg',
+    power:'480 ch', torque:'550 Nm', accelTxt:'4,2 s', top:'250 km/h', engine:'6 cylindres 3,0 L biturbo (S58)',
+    gearbox:'Manuelle 6 rapports', drive:'Propulsion', weight:'≈ 1 705 kg', seats:'5 places',
+    bars:{Vitesse:88,Accélération:88,'Tenue de route':93} },
+  { id:'m4', name:'BMW M4', short:'M4', file:'models/bmw-g82-m4.glb', L:4.80, W:1.92, wheelbase:2.86, gears:6, accel:10.2, vmax:69.4, credit:'vecarz (CC BY 4.0)',
+    cat:'Coupé · G82', tag:'Le coupé M, précis et joueur', bg:'assets/ui/slide-m4-nuit.jpg',
+    power:'480 ch', torque:'550 Nm', accelTxt:'4,2 s', top:'250 km/h', engine:'6 cylindres 3,0 L biturbo (S58)',
+    gearbox:'Manuelle 6 rapports', drive:'Propulsion', weight:'≈ 1 705 kg', seats:'4 places',
+    bars:{Vitesse:88,Accélération:88,'Tenue de route':94} },
+  { id:'m4c', name:'BMW M4 Competition', short:'M4 Competition', file:'models/bmw-m4-competition.glb', L:4.80, W:1.92, wheelbase:2.86, gears:8, accel:11.4, vmax:72.2, credit:'SRT Performance (CC BY 4.0)',
+    cat:'Coupé M xDrive · G82 (2024)', tag:'Le coupé M, précis et joueur', bg:'assets/ui/slide-m4-nuit.jpg',
+    power:'530 ch', torque:'650 Nm', accelTxt:'3,5 s', top:'250 km/h', engine:'6 cylindres 3,0 L biturbo (S58)',
+    gearbox:'Automatique M 8 rapports', drive:'Transmission intégrale M xDrive', weight:'≈ 1 775 kg', seats:'4 places',
+    bars:{Vitesse:93,Accélération:95,'Tenue de route':96} },
+  { id:'m5', name:'BMW M5', short:'M5', file:'models/bmw-m5-cs.glb', L:5.10, W:1.97, wheelbase:3.00, gears:8, accel:11.8, vmax:72.2, credit:'fvrenbld (CC BY 4.0), modèle M5 CS F90',
+    cat:'Berline hybride · G90 (2024)', tag:'La berline M surpuissante', bg:'assets/ui/slide-m3-cote.jpg',
+    power:'727 ch', torque:'1 000 Nm', accelTxt:'3,5 s', top:'250 km/h', engine:'V8 4,4 L biturbo hybride',
+    gearbox:'Automatique M 8 rapports', drive:'Transmission intégrale M xDrive', weight:'≈ 2 435 kg', seats:'5 places',
+    bars:{Vitesse:94,Accélération:96,'Tenue de route':88} },
+  { id:'m8', name:'BMW M8 Competition', short:'M8 Competition', file:'models/bmw-m6.glb', L:4.87, W:1.91, wheelbase:2.83, gears:8, accel:11.6, vmax:72.2, credit:'Black Snow (CC BY 4.0), modèle M6 Gran Coupé le plus proche',
+    cat:'Coupé · F92', tag:'Le grand coupé M', bg:'assets/ui/slide-m4-nuit.jpg',
+    power:'625 ch', torque:'750 Nm', accelTxt:'3,2 s', top:'250 km/h', engine:'V8 4,4 L biturbo',
+    gearbox:'Automatique M 8 rapports', drive:'Transmission intégrale M xDrive', weight:'≈ 1 885 kg', seats:'4 places',
+    bars:{Vitesse:95,Accélération:97,'Tenue de route':90} },
+  { id:'x5m', name:'BMW X5 M Competition', short:'X5 M', file:'models/bmw-x5.glb', L:4.94, W:2.01, wheelbase:2.98, gears:8, accel:11.0, vmax:69.4, credit:'David_Holiday (CC BY 4.0)',
+    cat:'SUV · F95 (2023)', tag:'Le SUV M, le V8 qui pousse fort', bg:'assets/ui/slide-x5-port.jpg',
+    power:'625 ch', torque:'750 Nm', accelTxt:'3,9 s', top:'250 km/h', engine:'V8 4,4 L biturbo',
+    gearbox:'Automatique M 8 rapports', drive:'Transmission intégrale M xDrive', weight:'≈ 2 475 kg', seats:'5 places',
+    bars:{Vitesse:90,Accélération:94,'Tenue de route':84} },
+  { id:'x6m', name:'BMW X6 M Competition', short:'X6 M', file:'models/bmw-x6m-competition.glb', L:4.96, W:2.02, wheelbase:2.98, gears:8, accel:11.0, vmax:69.4, credit:'vecarz (CC BY 4.0)',
+    cat:'SUV coupé · F96 (2023)', tag:'Le SUV coupé M', bg:'assets/ui/slide-x5-port.jpg',
+    power:'625 ch', torque:'750 Nm', accelTxt:'3,9 s', top:'250 km/h', engine:'V8 4,4 L biturbo',
+    gearbox:'Automatique M 8 rapports', drive:'Transmission intégrale M xDrive', weight:'≈ 2 450 kg', seats:'5 places',
+    bars:{Vitesse:90,Accélération:94,'Tenue de route':85} },
+  { id:'xm', name:'BMW XM Label', short:'XM Label', file:'models/bmw-x7.glb', L:5.11, W:2.01, wheelbase:3.11, gears:8, accel:11.2, vmax:69.4, credit:'Nazh Design (CC BY 4.0), modèle X7 le plus proche',
+    cat:'SUV hybride · G09', tag:'Le SUV M hybride extrême', bg:'assets/ui/slide-x5-port.jpg',
+    power:'748 ch', torque:'1 000 Nm', accelTxt:'3,8 s', top:'250 km/h', engine:'V8 4,4 L hybride rechargeable',
+    gearbox:'Automatique M 8 rapports', drive:'Transmission intégrale M xDrive', weight:'≈ 2 785 kg', seats:'5 places',
+    bars:{Vitesse:91,Accélération:95,'Tenue de route':82} },
+  { id:'i4', name:'BMW i4 M50', short:'i4 M50', file:'models/bmw-i8.glb', L:4.78, W:1.85, wheelbase:2.86, gears:1, electric:true, accel:10.6, vmax:62.5, credit:'vecarz (CC BY 4.0), modèle i8 le plus proche',
+    cat:'Gran Coupé électrique', tag:'Électrique, couple immédiat', bg:'assets/ui/slide-m3-cote.jpg',
+    power:'544 ch', torque:'795 Nm', accelTxt:'3,9 s', top:'225 km/h', engine:'100 % électrique',
+    gearbox:'1 rapport', drive:'Transmission intégrale électrique', weight:'≈ 2 215 kg', seats:'5 places',
+    bars:{Vitesse:84,Accélération:94,'Tenue de route':87} },
+  { id:'ix', name:'BMW iX M60', short:'iX M60', file:'models/bmw-x3.glb', L:4.96, W:1.97, wheelbase:3.00, gears:1, electric:true, accel:10.8, vmax:69.4, credit:'tonielpro520 (CC BY 4.0), modèle X3 le plus proche',
+    cat:'SUV électrique', tag:'Le SUV électrique M', bg:'assets/ui/slide-x5-port.jpg',
+    power:'619 ch', torque:'1 100 Nm', accelTxt:'3,8 s', top:'250 km/h', engine:'100 % électrique',
+    gearbox:'1 rapport', drive:'Transmission intégrale électrique', weight:'≈ 2 659 kg', seats:'5 places',
+    bars:{Vitesse:90,Accélération:95,'Tenue de route':83} },
 ];
 let selected = localStorage.getItem('pmd-bmw') || 'm4c';
 if (!CARS.some(c => c.id === selected)) selected = 'm4c';
@@ -98,6 +139,78 @@ document.getElementById('loading')?.remove();
 }
 
 
+// Fusion carrosserie (refonte fluidité 2027-01-02) : les modèles détaillés
+// font 460 à 780 morceaux (M3, X5, i8) = autant de dessins par image, le
+// frein principal sur PC modeste. On fusionne les morceaux statiques par
+// matériau, transformées cuites : même rendu, quelques dizaines de dessins.
+// Roues et optiques restent séparées (animation, phares). Rien sur la
+// carrosserie n'est ajouté ni retiré visuellement.
+function mergeStaticBody(group, unit = 1) {
+  if (new URLSearchParams(location.search).has('nomerge')) return 0;
+  // fusion seulement si le modèle est très morcelé (M3, X5 M, i8…) :
+  // les autres chargent plus vite tels quels, dessins déjà raisonnables
+  let meshCount = 0;
+  group.traverse(o => { if (o.isMesh) meshCount++; });
+  if (meshCount < 140) return 0;
+  // unit : mètres par unité du modèle (les seuils ci-dessous sont en mètres)
+  group.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(group.matrixWorld).invert();
+  const byMat = new Map();
+  group.traverse(o => {
+    if (!o.isMesh || !o.visible || Array.isArray(o.material)) return;
+    const name = ((o.name || '') + ' ' + (o.parent?.name || '') + ' ' + (o.material?.name || '')).toLowerCase();
+    if (/wheel|tire|tyre|rim|hub|disc|caliper|light|lamp|lens|led|steer/.test(name)) return;
+    o.geometry.computeBoundingBox();
+    const b = o.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+    const sz = b.getSize(new THREE.Vector3()).multiplyScalar(unit);
+    const c = b.getCenter(new THREE.Vector3()).multiplyScalar(unit);
+    const along = Math.max(Math.abs(c.x), Math.abs(c.z)), across = Math.min(Math.abs(c.x), Math.abs(c.z));
+    // roue non nommée : basse, sur le côté, loin du centre
+    if (c.y < 0.62 && across > 0.42 && along > 0.75 && sz.y > 0.4 && Math.max(sz.x, sz.y, sz.z) < 1.15) return;
+    // optique non nommée : petit morceau aux extrémités
+    if (along > 1.55 && sz.y < 0.5 && c.y > 0.25 && c.y < 1.3) return;
+    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    // déquantification Meshopt : positions/normales en entiers normalisés,
+    // applyMatrix4 sur les valeurs brutes déformerait la carrosserie
+    for (const attrName of Object.keys(g.attributes)) {
+      const a = g.attributes[attrName];
+      if (!a.normalized && a.array instanceof Float32Array) continue;
+      const out = new Float32Array(a.count * a.itemSize);
+      for (let i = 0; i < a.count; i++)
+        for (let c = 0; c < a.itemSize; c++) out[i * a.itemSize + c] = a.getComponent(i, c);
+      g.setAttribute(attrName, new THREE.BufferAttribute(out, a.itemSize));
+    }
+    g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+    for (const attr of Object.keys(g.attributes))
+      if (!['position', 'normal', 'uv', 'color'].includes(attr)) g.deleteAttribute(attr);
+    if (!g.attributes.normal) g.computeVertexNormals();
+    if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    if (o.material.vertexColors && !g.attributes.color) {
+      const col = new Float32Array(g.attributes.position.count * 3).fill(1);
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    }
+    if (!byMat.has(o.material)) byMat.set(o.material, []);
+    byMat.get(o.material).push({ o, g });
+  });
+  let merged = 0;
+  for (const [mat, items] of byMat) {
+    if (items.length < 2) continue;
+    const g = mergeGeometries(items.map(i => i.g), false);
+    if (!g) continue; // échec : les morceaux d'origine restent, rien ne disparaît
+    for (const { o } of items) o.parent?.remove(o);
+    // matériau cloné double face : certains modèles ont des transformées
+    // miroir, la fusion inverserait le sens des faces (carrosserie invisible)
+    const m2 = mat.clone(); m2.side = THREE.DoubleSide;
+    g.computeBoundingBox(); g.computeBoundingSphere();
+    const mesh = new THREE.Mesh(g, m2);
+    mesh.frustumCulled = false;
+    mesh.castShadow = true; mesh.receiveShadow = false;
+    mesh.userData.pmdMergedBody = true;
+    group.add(mesh); merged++;
+  }
+  return merged;
+}
+
 function normalize(group, L) {
   group.updateMatrixWorld(true);
   const hide = [];
@@ -108,13 +221,22 @@ function normalize(group, L) {
   // foncé ; la séparation pneu/jante se fait ensuite par rayon.
   group.traverse(o => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(mt => {
     if (/m8rim/i.test(mt.name || '')) { mt.color?.setHex(0x23262b); mt.roughness = 0.42; mt.metalness = 0.55; }
-    if (/tire|tyre/i.test(mt.name || '') && !mt.map) { mt.color?.setHex(0x111214); mt.roughness = 0.92; mt.metalness = 0; }
+    if (/tire|tyre/i.test(mt.name || '') && !mt.map) { mt.color?.setHex(0x17191c); mt.roughness = 0.92; mt.metalness = 0; }
+    // jantes lisibles de derrière/profil (retour « pas de roues ») : jamais noir pur
+    if (/rim|wheel|hub/i.test(mt.name || '') && mt.color && !mt.map) {
+      const c = mt.color, lum = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+      if (lum < 0.10) c.setHex(0x3a3f46);
+      mt.metalness = Math.max(mt.metalness || 0, 0.55); mt.roughness = Math.min(mt.roughness ?? 0.5, 0.42);
+    }
   }); });
   group.updateMatrixWorld(true);
   const box = new THREE.Box3();
   group.traverse(o => { if (o.isMesh && o.visible) { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } });
   const size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
   const lengthAxisX = size.x >= size.z;
+  // fusion carrosserie dans l'espace du modèle, avant mise à l'échelle
+  try { mergeStaticBody(group, L / Math.max(size.x, size.z)); } catch (e) { /* modèle d'origine gardé */ }
+  group.updateMatrixWorld(true);
   const wrap = new THREE.Group();
   group.position.set(-center.x, -box.min.y, -center.z);
   wrap.add(group);
@@ -250,8 +372,9 @@ body.pmd-playing #pmd-hud{display:block}
 #pmd-home .sel-cat{display:inline-flex;align-self:flex-start;margin-top:8px;padding:5px 13px;border-radius:999px;background:rgba(28,105,212,.28);border:1px solid rgba(143,195,242,.65);font:700 13px 'Barlow',system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}
 #pmd-home .sel-tag{margin-top:8px;font-size:clamp(13px,2.2vh,17px);opacity:.94;text-shadow:0 2px 10px #000}
 #pmd-home canvas.preview{flex:1 1 0;min-height:0;height:0;margin-top:10px;border-radius:18px;background:radial-gradient(ellipse at 50% 80%,rgba(29,58,95,.72) 0,rgba(10,20,32,.55) 58%,rgba(5,7,10,.25) 100%)}
-#pmd-home .cars{margin:12px 0 0}
-#pmd-home .cars button{flex:1;padding:12px 8px;font-size:clamp(13px,2.2vh,16px)}
+#pmd-home .cars{margin:12px 0 0;display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding:2px 2px 8px;scrollbar-width:thin}
+#pmd-home .cars button{flex:0 0 auto;padding:12px 16px;font-size:clamp(13px,2.2vh,16px);white-space:nowrap}
+#pmd-pause .cars{display:flex;flex-wrap:wrap;gap:8px;max-height:34vh;overflow:auto}
 #pmd-home .sel-right{display:flex;flex-direction:column;justify-content:center;min-width:0}
 #pmd-home .spec{background:rgba(5,9,15,.82);border:1px solid rgba(143,195,242,.38);border-radius:20px;padding:18px 20px;backdrop-filter:blur(10px);box-shadow:0 24px 70px rgba(0,0,0,.55)}
 #pmd-home .spec h2{margin:0 0 12px;font:700 clamp(19px,3.4vh,27px)/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase}
@@ -304,6 +427,8 @@ const HELP = `<table>
 <tr><td><kbd>H</kbd></td><td>Klaxon</td></tr>
 <tr><td><kbd>L</kbd></td><td>Phares</td></tr>
 <tr><td><kbd>Y</kbd> puis <kbd>+</kbd> / <kbd>-</kbd></td><td>Régulateur de vitesse (frein pour couper)</td></tr>
+<tr><td><kbd>N</kbd></td><td>Boîte manuelle / automatique</td></tr>
+<tr><td><kbd>E</kbd> / <kbd>B</kbd> en manuel</td><td>Palettes : rapport supérieur / inférieur (boutons −/+ à l'écran aussi)</td></tr>
 <tr><td><kbd>Échap</kbd> ou <kbd>P</kbd></td><td>Pause</td></tr>
 <tr><td>Minimap</td><td>En bas à gauche, comme sur ta photo</td></tr>
 <tr><td>Téléphone</td><td>Boutons tactiles à l'écran, paysage conseillé</td></tr></table>`;
@@ -378,7 +503,7 @@ function refreshCars() {
   const c = car(), set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
   set('pmd-sel-name', c.name); set('pmd-sel-cat', c.cat); set('pmd-sel-tag', c.tag);
   set('sp-power', c.power); set('sp-torque', c.torque); set('sp-accel', c.accel); set('sp-top', c.top);
-  set('sp-engine', c.engine); set('sp-gearbox', c.gearbox); set('sp-drive', c.drive);
+  set('sp-engine', c.engine); set('sp-accel', c.accelTxt || c.accel); set('sp-gearbox', c.gearbox); set('sp-drive', c.drive);
   set('sp-weight', c.weight); set('sp-seats', c.seats);
   const bg = document.getElementById('pmd-sel-bg');
   if (bg) bg.style.backgroundImage = `url('${c.bg}')`;
@@ -398,13 +523,69 @@ refreshCars();
 // au moment d'ouvrir la grande carte (crash signalé le 2027-01-01).
 const canvas = $('#pmd-preview');
 let renderer = null;
+// Studio comme l'ancien jeu (demandé le 2027-01-02) : voiture sur socle
+// qui tourne, anneau lumineux, grille technique au sol, reflets studio,
+// ombre portée. Effets légers, un seul rendu, pause dès qu'on joue.
 const scene = new THREE.Scene();
-scene.add(new THREE.HemisphereLight(0xffffff, 0x22344d, 2.6));
-const sun = new THREE.DirectionalLight(0xffffff, 2.6); sun.position.set(4, 6, 3); scene.add(sun);
+scene.background = new THREE.Color(0x070b12);
+scene.fog = new THREE.Fog(0x070b12, 14, 30);
+scene.add(new THREE.HemisphereLight(0xd8ecff, 0x33415c, 2.6));
+const sun = new THREE.DirectionalLight(0xffffff, 2.8); sun.position.set(4, 7, 3);
+sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.left = -4; sun.shadow.camera.right = 4;
+sun.shadow.camera.top = 4; sun.shadow.camera.bottom = -4; sun.shadow.bias = -0.0004;
+scene.add(sun);
+const fillLight = new THREE.DirectionalLight(0xffffff, 1.8); fillLight.position.set(-5, 3, 7); scene.add(fillLight);
+const rimLight = new THREE.DirectionalLight(0x6fa8ff, 1.6); rimLight.position.set(-7, 4, -6); scene.add(rimLight);
+const warmLight = new THREE.PointLight(0xffe0b8, 22, 30); warmLight.position.set(0, 4, 7); scene.add(warmLight);
+const studio = new THREE.Group(); scene.add(studio);
+{
+  const socle = new THREE.Mesh(
+    new THREE.CylinderGeometry(3.35, 3.55, 0.22, 72),
+    new THREE.MeshStandardMaterial({ color: 0x11161f, roughness: 0.32, metalness: 0.65 }));
+  socle.position.y = -0.11; socle.receiveShadow = true; studio.add(socle);
+  const ringMat = new THREE.MeshBasicMaterial({ color: 0x1c69d4 });
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(3.38, 0.022, 8, 128), ringMat);
+  ring.rotation.x = Math.PI / 2; ring.position.y = 0.012; studio.add(ring);
+  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(2.55, 0.012, 8, 128),
+    new THREE.MeshBasicMaterial({ color: 0x8fc3f2, transparent: true, opacity: 0.55 }));
+  ring2.rotation.x = Math.PI / 2; ring2.position.y = 0.012; studio.add(ring2);
+  const grid = new THREE.PolarGridHelper(3.3, 24, 6, 72, 0x2a4a75, 0x1a2c47);
+  grid.position.y = 0.006; grid.material.transparent = true; grid.material.opacity = 0.5; studio.add(grid);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(16, 48),
+    new THREE.MeshStandardMaterial({ color: 0x0a0f18, roughness: 0.55, metalness: 0.35 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -0.225; floor.receiveShadow = true; studio.add(floor);
+  // bandes lumineuses studio (reflets + fond technique)
+  for (const [x, z, ry, c] of [[-7, -4, 0.7, 0xbfd8ff], [7, -4, -0.7, 0xffe2c4], [0, -9, 0, 0xffffff]]) {
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(7, 0.55),
+      new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.75, side: THREE.DoubleSide }));
+    panel.position.set(x, 3.1, z); panel.rotation.y = ry; studio.add(panel);
+  }
+  studio.userData.ringMat = ringMat;
+}
+const turntable = new THREE.Group(); scene.add(turntable);
 const camera = new THREE.PerspectiveCamera(38, 2, 0.1, 100); camera.position.set(5.6, 2.0, 5.6); camera.lookAt(0, 0.55, 0);
 function previewRenderer() {
   if (!renderer) {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+    // environnement studio : panneaux lumineux réfléchis par peinture/chrome
+    try {
+      const env = new THREE.Scene(); env.background = new THREE.Color(0x11151f);
+      const panel = (w, h, c, i, x, y, z, rx, ry) => {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
+          new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i), side: THREE.DoubleSide }));
+        m.position.set(x, y, z); m.rotation.set(rx, ry, 0); env.add(m);
+      };
+      panel(14, 4, 0xffffff, 7, 0, 7, 0, Math.PI / 2, 0);
+      panel(10, 3, 0xbfd8ff, 4, -8, 3, 0, 0, Math.PI / 2);
+      panel(10, 3, 0xffe2c4, 3, 8, 3, 0, 0, -Math.PI / 2);
+      panel(12, 2.4, 0xffffff, 5, 0, 3.4, -9, 0, 0);
+      const pm = new THREE.PMREMGenerator(renderer);
+      scene.environment = pm.fromScene(env, 0.06).texture;
+      scene.environmentIntensity = 1.7;
+    } catch (e) {}
     renderer.setPixelRatio(Math.min(devicePixelRatio, document.documentElement.classList.contains('pmd-phone') ? 1.5 : 2));
   }
   return renderer;
@@ -434,15 +615,33 @@ async function preview() {
     // est masqué : dans l'aperçu on le réaffiche, sinon pas de roues à l'écran.
     model.traverse(o => { if (o.userData?.pmdWheelOriginal) o.visible = true; });
     if (want !== selected) return preview();
-    if (previewModel) scene.remove(previewModel);
-    previewModel = model; scene.add(model);
+    if (previewModel) turntable.remove(previewModel);
+    previewModel = model; model.position.y = 0.02; turntable.add(model);
     setStatus(CARS.find(c => c.id === want).name + ' prête');
   } catch (e) { setStatus('Aperçu non chargé : ' + e.message); }
 }
 preview();
+// plateau tournant fluide (dt réel, pas d'à-coups), pause au doigt/souris
+// pour inspecter, reprise douce ensuite.
+let studioDrag = null, studioVel = 0.42, studioHoldUntil = 0, lastStudioT = 0;
+canvas.addEventListener('pointerdown', e => { studioDrag = e.clientX; canvas.setPointerCapture?.(e.pointerId); });
+canvas.addEventListener('pointermove', e => {
+  if (studioDrag === null) return;
+  turntable.rotation.y += (e.clientX - studioDrag) * 0.012;
+  studioDrag = e.clientX; studioHoldUntil = performance.now() + 2500;
+});
+canvas.addEventListener('pointerup', () => { studioDrag = null; studioHoldUntil = performance.now() + 2500; });
 (function loop(t) {
   requestAnimationFrame(loop);
-  if (previewModel && $('#pmd-home').classList.contains('on')) { fitPreview(); previewModel.rotation.y = t * 0.00045; previewRenderer().render(scene, camera); }
+  const dt = Math.min(0.05, Math.max(0, (t - lastStudioT) / 1000)); lastStudioT = t;
+  if (previewModel && $('#pmd-home').classList.contains('on')) {
+    fitPreview();
+    if (studioDrag === null && performance.now() > studioHoldUntil)
+      turntable.rotation.y += studioVel * dt;
+    if (studio.userData.ringMat)
+      studio.userData.ringMat.color.setHSL(0.59, 0.85, 0.42 + 0.10 * Math.sin(t * 0.0016));
+    previewRenderer().render(scene, camera);
+  }
 })(0);
 
 // ---------- parcours : accueil -> conduite -> pause ----------
@@ -451,23 +650,130 @@ const uiState = () => document.getElementById('pd-ui')?.dataset.st || '';
 const screenOn = () => document.querySelector('#pd-ui .pd-screen.on')?.dataset.name || '';
 const click = sel => { const el = document.querySelector(sel); if (el) { el.click(); return true; } return false; };
 
+
+// ----- chargement au clic Jouer : les images pendant que ça charge -----
+const LOAD_SLIDES = [
+  ['assets/ui/slide-m4-nuit.jpg', 'Port Marina Drive'],
+  ['assets/ui/slide-x5-port.jpg', 'Palerme, le port et la mer'],
+  ['assets/ui/slide-m3-cote.jpg', 'Ta BMW, tes règles'],
+  ['assets/ui/slide-carte.jpg', 'Grande carte : touche M ou minimap'],
+  ['assets/ui/slide-conduite.jpg', 'Boîte manuelle : touche N, palettes E et B'],
+  ['assets/ui/slide-personnage.jpg', 'Sors de la voiture avec F'],
+  ['assets/ui/loading-photo.jpg', 'Bonne route, Léo-Paul'],
+];
+let loadOverlay = null, loadSlideTimer = null;
+function showLoadOverlay() {
+  hideLoadOverlay();
+  loadOverlay = document.createElement('div');
+  loadOverlay.id = 'pmd-jouer-load';
+  loadOverlay.innerHTML = `
+    <div class="jl-slide on"></div><div class="jl-slide"></div>
+    <div class="jl-shade"></div>
+    <div class="jl-box">
+      <div class="jl-brand">PORT MARINA DRIVE</div>
+      <div class="jl-car">${car().name}</div>
+      <div class="jl-caption"></div>
+      <div class="jl-bar"><i></i></div>
+      <div class="jl-pct">Préparation…</div>
+    </div>`;
+  const st = document.createElement('style');
+  st.id = 'pmd-jouer-load-style';
+  st.textContent = `
+#pmd-jouer-load{position:fixed;inset:0;z-index:100000;background:#05070a;color:#fff;
+ font-family:'Barlow',system-ui,sans-serif;overflow:hidden}
+#pmd-jouer-load .jl-slide{position:absolute;inset:0;background:center/cover no-repeat;opacity:0;
+ transition:opacity 1.1s ease;transform:scale(1.04)}
+#pmd-jouer-load .jl-slide.on{opacity:1;animation:jlZoom 6s ease forwards}
+@keyframes jlZoom{from{transform:scale(1.04)}to{transform:scale(1.12)}}
+#pmd-jouer-load .jl-shade{position:absolute;inset:0;
+ background:linear-gradient(180deg,rgba(5,7,10,.25) 35%,rgba(5,7,10,.85) 100%)}
+#pmd-jouer-load .jl-box{position:absolute;left:50%;bottom:7vh;transform:translateX(-50%);
+ width:min(620px,90vw);text-align:center}
+#pmd-jouer-load .jl-brand{font:700 clamp(30px,7vh,58px)/1 'Barlow Condensed',system-ui,sans-serif;
+ letter-spacing:.14em;text-shadow:0 3px 18px rgba(0,0,0,.8)}
+#pmd-jouer-load .jl-car{margin-top:6px;font:700 clamp(16px,3vh,22px) 'Barlow Condensed',system-ui,sans-serif;
+ letter-spacing:.2em;color:var(--bmw-light);text-transform:uppercase}
+#pmd-jouer-load .jl-caption{margin-top:10px;font-size:clamp(14px,2.6vh,18px);text-shadow:0 2px 10px #000}
+#pmd-jouer-load .jl-bar{height:6px;border-radius:3px;background:rgba(255,255,255,.22);
+ margin:16px auto 8px;overflow:hidden}
+#pmd-jouer-load .jl-bar i{display:block;height:100%;width:4%;border-radius:3px;
+ background:linear-gradient(90deg,var(--bmw-light),var(--bmw) 62%,var(--m-red));transition:width .45s ease}
+#pmd-jouer-load .jl-pct{font:700 14px 'Barlow',system-ui,sans-serif;letter-spacing:.14em;opacity:.92}`;
+  document.head.append(st);
+  document.body.append(loadOverlay);
+  const slides = loadOverlay.querySelectorAll('.jl-slide');
+  const cap = loadOverlay.querySelector('.jl-caption');
+  let idx = 0;
+  const apply = () => {
+    const [img, txt] = LOAD_SLIDES[idx % LOAD_SLIDES.length];
+    const cur = slides[idx % 2], prev = slides[(idx + 1) % 2];
+    cur.style.backgroundImage = `url('${img}')`;
+    cur.classList.add('on'); prev.classList.remove('on');
+    cap.textContent = txt;
+    idx++;
+  };
+  apply();
+  loadSlideTimer = setInterval(apply, 3400);
+  return loadOverlay;
+}
+function setLoadProgress(frac, txt) {
+  if (!loadOverlay) return;
+  const bar = loadOverlay.querySelector('.jl-bar i');
+  const pct = loadOverlay.querySelector('.jl-pct');
+  if (bar) bar.style.width = Math.round(Math.max(0.04, Math.min(1, frac)) * 100) + '%';
+  if (pct && txt) pct.textContent = txt;
+}
+function hideLoadOverlay() {
+  if (loadSlideTimer) { clearInterval(loadSlideTimer); loadSlideTimer = null; }
+  loadOverlay?.remove(); loadOverlay = null;
+  document.getElementById('pmd-jouer-load-style')?.remove();
+}
+window.__PMD_LOAD_OVERLAY = { show: showLoadOverlay, hide: hideLoadOverlay, set: setLoadProgress };
+
 async function startGame() {
   if (starting) return; starting = true;
   bmwSoundStart(selected);
   setStatus('Préparation de la route…');
-  for (let i = 0; i < 90; i++) {
-    if (uiState() === 'play') break;
+  // images de chargement dès le clic, jusqu'à l'arrivée réelle en jeu
+  showLoadOverlay();
+  const t0 = performance.now();
+  let pendingMax = 1;
+  for (let i = 0; i < 160; i++) {
     const scr = screenOn();
-    if (scr === 'title') click('#pd-ui .pd-s-title');
-    else if (scr === 'menu') click('#pd-ui [data-do="drive"]');
-    else if (scr === 'welcome') { click('#pd-ui [data-wnet="off"]'); click('#pd-ui [data-do="welGo"]'); }
-    else if (scr === 'start') { if (window.__PMDgo) window.__PMDgo(-734, -1462); else click('#pd-ui [data-do="mapgo"]'); }
-    else if (scr === 'garage') click('#pd-ui [data-do="back"]');
-    await new Promise(r => setTimeout(r, 700));
+    if (uiState() !== 'play') {
+      if (scr === 'title') click('#pd-ui .pd-s-title');
+      else if (scr === 'menu') click('#pd-ui [data-do="drive"]');
+      else if (scr === 'welcome') { click('#pd-ui [data-wnet="off"]'); click('#pd-ui [data-do="welGo"]'); }
+      else if (scr === 'start') { if (window.__PMDgo) window.__PMDgo(-734, -1462); else click('#pd-ui [data-do="mapgo"]'); }
+      else if (scr === 'garage') click('#pd-ui [data-do="back"]');
+    }
+    // progression réelle : tuiles visibles encore en construction
+    let pending = null;
+    try { pending = window.__PMD?.world?.visiblePending?.() ?? null; } catch (e) {}
+    if (pending !== null) pendingMax = Math.max(pendingMax, pending);
+    const elapsed = performance.now() - t0;
+    const frac = pending === null ? Math.min(0.85, elapsed / 9000)
+      : Math.min(0.97, 0.15 + 0.82 * (1 - pending / pendingMax));
+    setLoadProgress(frac, uiState() === 'play'
+      ? 'Préparation de la ville… ' + Math.round(frac * 100) + ' %'
+      : 'Chargement de Palerme… ' + Math.round(frac * 100) + ' %');
+    // arrivée nickel : en jeu, BMW posée, ville autour construite
+    // (ou délai max dépassé : on ne bloque jamais le joueur dehors)
+    const carReady = attachedCar === selected && !!bmwGroup?.parent;
+    if (uiState() === 'play' && elapsed > 1600 &&
+        ((pending !== null && pending <= 1 && carReady) || elapsed > 35000)) break;
+    await new Promise(r => setTimeout(r, 350));
   }
   starting = false;
-  if (uiState() === 'play') { playing = true; document.body.classList.add('pmd-playing'); hideAll(); freePreview(); }
-  else setStatus('Le départ prend du temps, réessaie dans quelques secondes.');
+  if (uiState() === 'play') {
+    setLoadProgress(1, 'Prêt !');
+    playing = true; document.body.classList.add('pmd-playing'); hideAll(); freePreview();
+    await new Promise(r => setTimeout(r, 450));
+    hideLoadOverlay();
+  } else {
+    hideLoadOverlay();
+    setStatus('Le départ prend du temps, réessaie dans quelques secondes.');
+  }
 }
 $('#pmd-play').onclick = startGame;
 
@@ -526,11 +832,7 @@ window.__PMD_BMW = true;
 // reste. Retrait complet possible en un commit : restaurer les sauvegardes
 // backup-avant-collisions-2027-01-02/ et backup-avant-vibrations-2027-01-02/.
 window.__PMD_BUILDING_COLLISIONS = true;
-const DIMS = {
-  m4c: { length: 4.80, width: 1.92, wheelbase: 2.86 },
-  m3: { length: 4.80, width: 1.90, wheelbase: 2.86 },
-  x5m: { length: 4.94, width: 2.00, wheelbase: 2.98 },
-};
+const DIMS = Object.fromEntries(CARS.map(c => [c.id, { length: c.L, width: c.W, wheelbase: c.wheelbase, gears: c.gears, accel: c.accel, vmax: c.vmax, electric: !!c.electric }]));
 function applyDim() { window.__PMD_BMW_DIM = DIMS[selected] || DIMS.m4c; }
 applyDim();
 root.querySelectorAll('[data-car]').forEach(b => b.addEventListener('click', applyDim));
@@ -996,8 +1298,12 @@ function setupWheels() {
     o.geometry.computeBoundingBox();
     const b = o.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
     const sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
-    const named = /wheel|tire|tyre|rim/i.test(o.name) || /wheel|tire|tyre|rim/i.test(o.parent?.name || '');
-    if ((named && sz.y < 1.0 && c.y < 0.6) || (c.y < 0.55 && Math.abs(c.x) > 0.45 && Math.abs(c.z) > 0.8 && Math.max(sz.x, sz.y, sz.z) < 1.1 && sz.y > 0.45))
+    const named = /wheel|tire|tyre|rim|roda|pneu|freio/i.test(o.name) || /wheel|tire|tyre|rim|roda|pneu/i.test(o.parent?.name || '')
+      || /wheel|tire|tyre|rim|roda|pneu/i.test(o.material?.name || '');
+    const disc = sz.z > 0.32 && sz.z < 1.1 && sz.y > 0.32 && sz.y < 1.1
+      && Math.abs(sz.z - sz.y) < 0.28 * Math.max(sz.z, sz.y)
+      && sz.x < 0.55 && c.y < 0.8 && c.y > 0.1 && Math.abs(c.x) > 0.42 && Math.abs(c.z) > 0.75;
+    if ((named && sz.y < 1.0 && c.y < 0.65 && Math.abs(c.x) > 0.3) || disc)
       candidates.push({ mesh: o, c, sz, named });
   });
   // mesh fusionné des 4 roues (M4) : un seul candidat très large/long
@@ -1021,6 +1327,81 @@ function setupWheels() {
       parts.push({ mesh: cl, corner: (k.c.z > 0 ? 0 : 2) + (k.c.x > 0 ? 1 : 0), c: k.c });
     }
   }
+
+  // Coins sans pivot (roues fusionnées à la carrosserie : X6 M, XM, iX…) :
+  // on découpe les triangles EXISTANTS dans le cylindre de la roue, comme
+  // l'ancien jeu, sans rien ajouter. L'original garde le reste.
+  {
+    const have = new Set(parts.map(p => p.corner));
+    const missing = [0, 1, 2, 3].filter(c => !have.has(c));
+    if (missing.length) {
+      const dim0 = DIMS[selected] || DIMS.m4c;
+      const centers = missing.map(corner => ({
+        corner,
+        x: (corner % 2 === 1 ? 1 : -1) * (dim0.width / 2 - 0.14),
+        y: 0.36,
+        z: (corner < 2 ? 1 : -1) * dim0.wheelbase / 2,
+      }));
+      const sliceTris = (geo, tris) => {
+        const ng = new THREE.BufferGeometry();
+        for (const name in geo.attributes) {
+          const a = geo.attributes[name];
+          const arr = new a.array.constructor(tris.length * 3 * a.itemSize);
+          tris.forEach((tri, t) => {
+            for (let j = 0; j < 3; j++) for (let c = 0; c < a.itemSize; c++)
+              arr[(t * 3 + j) * a.itemSize + c] = a.array[(tri + j) * a.itemSize + c];
+          });
+          ng.setAttribute(name, new THREE.BufferAttribute(arr, a.itemSize, a.normalized));
+        }
+        return ng;
+      };
+      const sources = [];
+      bmwGroup.traverse(o => {
+        if (o.isMesh && o.visible && !o.userData?.pmdWheelPart && !Array.isArray(o.material)) sources.push(o);
+      });
+      for (const o of sources) {
+        const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry;
+        const pos = geo.attributes.position;
+        if (!pos || pos.count < 90) continue;
+        const m = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+        const v = new THREE.Vector3();
+        const buckets = new Map(), keep = [];
+        for (let i = 0; i < pos.count; i += 3) {
+          v.set(0, 0, 0);
+          for (let j = 0; j < 3; j++) v.add(new THREE.Vector3().fromBufferAttribute(pos, i + j));
+          v.multiplyScalar(1 / 3).applyMatrix4(m);
+          let hit = null;
+          for (const c of centers) {
+            const dy = v.y - c.y, dz = v.z - c.z;
+            if (dy * dy + dz * dz < 0.37 * 0.37 && v.y < 0.74 &&
+                Math.abs(v.x) > dim0.width / 2 - 0.36 && Math.abs(v.x) < dim0.width / 2 + 0.08 &&
+                Math.sign(v.x) === Math.sign(c.x)) { hit = c.corner; break; }
+          }
+          if (hit === null) keep.push(i);
+          else { if (!buckets.has(hit)) buckets.set(hit, []); buckets.get(hit).push(i); }
+        }
+        let extracted = 0;
+        for (const tris of buckets.values()) extracted += tris.length;
+        if (!extracted || extracted > (pos.count / 3) * 0.45) continue;
+        for (const [corner, tris] of buckets) {
+          if (tris.length < 60) continue;
+          const nm = new THREE.Mesh(sliceTris(geo, tris), o.material);
+          nm.castShadow = true; nm.userData.pmdWheelPart = true;
+          o.parent.add(nm);
+          nm.position.copy(o.position); nm.quaternion.copy(o.quaternion); nm.scale.copy(o.scale);
+          // pose monde exprimée dans le rig, comme les roues clonées
+          rig.root.updateMatrixWorld(true);
+          const inv2 = new THREE.Matrix4().copy(rig.root.matrixWorld).invert();
+          nm.updateWorldMatrix(true, false);
+          new THREE.Matrix4().multiplyMatrices(inv2, nm.matrixWorld)
+            .decompose(nm.position, nm.quaternion, nm.scale);
+          rig.root.add(nm);
+          parts.push({ mesh: nm, corner });
+        }
+        if (keep.length && extracted >= 60) o.geometry = sliceTris(geo, keep);
+      }
+    }
+  }
   rig.root.updateMatrixWorld(true);
   const byCorner = [[], [], [], []];
   for (const p of parts) byCorner[p.corner].push(p.mesh);
@@ -1029,7 +1410,7 @@ function setupWheels() {
     if (!byCorner[corner].length) continue;
     const front = corner < 2, right = corner % 2 === 1;
     const pivot = new THREE.Group();
-    pivot.position.set((right ? 1 : -1) * (dim.width / 2 - 0.14), 0.36, (front ? 1 : -1) * dim.wheelbase / 2);
+    pivot.position.set((right ? 1 : -1) * (dim.width / 2 - 0.10), 0.36, (front ? 1 : -1) * dim.wheelbase / 2);
     pivot.rotation.order = 'YXZ';
     pivot.userData.pmdKeep = true; // attach() ne doit jamais le masquer
     rig.root.add(pivot);
@@ -1037,6 +1418,7 @@ function setupWheels() {
     wheelPivots.push({ pivot, corner, front });
   }
   window.__PMD_WHEELS = wheelPivots.length;
+  window.__PMD_WHEEL_CORNERS = wheelPivots.map(w => w.corner);
   if (wheelPivots.length) setStatus(car().name + ' prête, roues animées');
 }
 setInterval(setupWheels, 900);
@@ -1191,6 +1573,128 @@ function closeBigMap() {
 }
 mapCloseBtn.addEventListener('pointerup', e => { e.preventDefault(); e.stopPropagation(); closeBigMap(); });
 
+
+// ----- combiné BMW (demandé le 2027-01-02) -----
+// Compteur style BMW : vitesse en gros, plus haut et plus lisible que
+// l'ancien affichage, compte-tours, rapport engagé, mode auto/manuel,
+// régulateur. Palettes : boutons −/+ à l'écran, touches E (rapport +)
+// et B (rapport −) en manuel, N bascule auto/manuel.
+const gearbox = window.__PMD_GEARBOX = { manual: false, shift: 0 };
+const cluster = document.createElement('div');
+cluster.id = 'pmd-cluster';
+cluster.innerHTML = `
+<svg viewBox="0 0 340 200" aria-hidden="true">
+  <defs><linearGradient id="pmdArc" x1="0" y1="1" x2="1" y2="0">
+    <stop offset="0" stop-color="#1c69d4"/><stop offset=".65" stop-color="#8fc3f2"/><stop offset="1" stop-color="#e2231a"/>
+  </linearGradient></defs>
+  <circle cx="102" cy="104" r="72" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="10"
+    stroke-linecap="round" stroke-dasharray="302 452" transform="rotate(150 102 104)"/>
+  <circle id="pmd-rpm-arc" cx="102" cy="104" r="72" fill="none" stroke="url(#pmdArc)" stroke-width="10"
+    stroke-linecap="round" stroke-dasharray="0 452" transform="rotate(150 102 104)"/>
+  <circle cx="254" cy="104" r="56" fill="none" stroke="rgba(255,255,255,.13)" stroke-width="8"
+    stroke-linecap="round" stroke-dasharray="235 352" transform="rotate(150 254 104)"/>
+  <circle id="pmd-spd-arc" cx="254" cy="104" r="56" fill="none" stroke="#8fc3f2" stroke-width="8"
+    stroke-linecap="round" stroke-dasharray="0 352" transform="rotate(150 254 104)"/>
+  <g font-family="Barlow Condensed,system-ui" fill="rgba(255,255,255,.8)" font-size="14" font-weight="700">
+    <text x="34" y="176">0</text><text x="96" y="24">4</text><text x="158" y="176">8</text>
+    <text x="58" y="132" font-size="11">tr/min ×1000</text>
+    <text x="202" y="164">0</text><text x="238" y="40">150</text><text x="292" y="164">300</text>
+  </g>
+</svg>
+<div class="cl-center">
+  <div id="pmd-cl-gear">D1</div>
+  <div id="pmd-cl-speed">0</div>
+  <div class="cl-unit">km/h</div>
+  <div id="pmd-cl-mode">AUTO · N manuel</div>
+</div>
+<div class="cl-paddles">
+  <button type="button" id="pmd-shift-down" aria-label="Rapport inférieur">−</button>
+  <button type="button" id="pmd-mode-btn">Manuel</button>
+  <button type="button" id="pmd-shift-up" aria-label="Rapport supérieur">+</button>
+</div>`;
+const clusterStyle = document.createElement('style');
+clusterStyle.textContent = `
+#pmd-cluster{position:absolute;right:16px;bottom:104px;width:min(330px,42vw);z-index:4;pointer-events:none;
+ padding:10px 14px 8px;border-radius:24px;background:linear-gradient(180deg,rgba(5,10,18,.88),rgba(5,10,18,.72));
+ border:1px solid rgba(143,195,242,.4);box-shadow:0 18px 50px rgba(0,0,0,.55);backdrop-filter:blur(10px);color:#fff}
+#pmd-cluster svg{width:100%;height:auto;display:block}
+#pmd-cluster .cl-center{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);text-align:center}
+#pmd-cl-gear{font:800 30px 'Barlow Condensed',system-ui,sans-serif;color:var(--bmw-light);line-height:1}
+#pmd-cl-speed{font:800 64px 'Barlow Condensed',system-ui,sans-serif;line-height:.95;text-shadow:0 3px 18px rgba(0,0,0,.7)}
+#pmd-cluster .cl-unit{font:700 13px 'Barlow',system-ui,sans-serif;letter-spacing:.22em;color:rgba(255,255,255,.8)}
+#pmd-cl-mode{margin-top:3px;font:700 12px 'Barlow',system-ui,sans-serif;letter-spacing:.12em;color:rgba(255,255,255,.75)}
+#pmd-cluster.manual #pmd-cl-gear{color:#ffb02e}
+#pmd-cluster.manual #pmd-cl-mode{color:#ffb02e}
+#pmd-cluster .cl-paddles{display:flex;gap:8px;justify-content:center;margin-top:2px;pointer-events:auto}
+#pmd-cluster .cl-paddles button{min-width:58px;min-height:44px;padding:0 14px;border-radius:999px;cursor:pointer;
+ border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.1);color:#fff;
+ font:800 17px 'Barlow',system-ui,sans-serif}
+#pmd-cluster .cl-paddles button:active{background:var(--bmw)}
+#pmd-hud .pmd-speed{display:none}
+#pmd-hud .speedbox{display:none}
+#pmd-hud .pausebtn{top:14px}
+html.pmd-phone #pmd-cluster{right:auto;left:50%;transform:translateX(-50%);bottom:10px;width:min(252px,34vw);padding:4px 8px 5px;border-radius:16px}
+html.pmd-phone #pmd-cl-speed{font-size:38px}
+html.pmd-phone #pmd-cl-gear{font-size:23px}
+html.pmd-phone #pmd-cluster .cl-paddles button{min-width:46px;min-height:40px;font-size:14px;padding:0 10px}
+`;
+document.head.append(clusterStyle);
+hud.append(cluster);
+const clSpeed = cluster.querySelector('#pmd-cl-speed');
+const clGear = cluster.querySelector('#pmd-cl-gear');
+const clMode = cluster.querySelector('#pmd-cl-mode');
+const rpmArc = cluster.querySelector('#pmd-rpm-arc');
+const spdArc = cluster.querySelector('#pmd-spd-arc');
+function setArc(arc, frac) {
+  const r = +arc.getAttribute('r'), circ = 2 * Math.PI * r;
+  const len = circ * (2 / 3) * Math.max(0, Math.min(1, frac));
+  arc.style.strokeDasharray = len.toFixed(1) + ' ' + circ.toFixed(1);
+}
+let lastClusterText = '';
+function updateCluster() {
+  const car = window.__PMD?.car;
+  if (!car) return;
+  const kmh = Math.round(Math.abs(car.vf || 0) * 3.6);
+  const label = car._bmwGearLabel || 'N';
+  const shown = label === 'N' ? '1' : label;
+  const gearTxt = gearbox.manual ? ('M' + shown) : (shown === 'R' ? 'R' : 'D' + shown);
+  const key = kmh + '|' + gearTxt + '|' + gearbox.manual;
+  if (key !== lastClusterText) {
+    lastClusterText = key;
+    clSpeed.textContent = String(kmh);
+    clGear.textContent = gearTxt;
+    clMode.textContent = gearbox.manual ? 'MANUEL · E + · B − · N auto' : 'AUTO · N manuel';
+    cluster.classList.toggle('manual', gearbox.manual);
+    cluster.querySelector('#pmd-mode-btn').textContent = gearbox.manual ? 'Auto' : 'Manuel';
+  }
+  setArc(spdArc, kmh / 300);
+  const rpmRaw = car._bmwRpm || 0;
+  const rpm = rpmRaw <= 1.2 ? rpmRaw * 8000 : rpmRaw; // physique : régime normalisé 0..1
+  setArc(rpmArc, (rpm - 700) / 7300);
+}
+setInterval(() => { if (playing) updateCluster(); }, 80);
+function setManual(on) {
+  gearbox.manual = !!on;
+  if (gearbox.manual) gearbox.shift = 0; // repart du rapport auto actuel
+  lastClusterText = ''; updateCluster();
+}
+function shiftGear(d) {
+  if (!playing || window.__PMD?.onFoot) return;
+  if (!gearbox.manual) setManual(true);
+  gearbox.shift += d;
+  updateCluster();
+}
+cluster.querySelector('#pmd-shift-up').addEventListener('pointerup', e => { e.preventDefault(); e.stopPropagation(); shiftGear(1); });
+cluster.querySelector('#pmd-shift-down').addEventListener('pointerup', e => { e.preventDefault(); e.stopPropagation(); shiftGear(-1); });
+cluster.querySelector('#pmd-mode-btn').addEventListener('pointerup', e => { e.preventDefault(); e.stopPropagation(); setManual(!gearbox.manual); });
+addEventListener('keydown', e => {
+  if (!playing || e.repeat || origMapOpen || window.__PMD?.onFoot) return;
+  if (e.code === 'KeyN') { e.preventDefault(); e.stopImmediatePropagation(); setManual(!gearbox.manual); }
+  else if (gearbox.manual && e.code === 'KeyE') { e.preventDefault(); e.stopImmediatePropagation(); shiftGear(1); }
+  else if (gearbox.manual && e.code === 'KeyB') { e.preventDefault(); e.stopImmediatePropagation(); shiftGear(-1); }
+}, true);
+window.__PMD_CLUSTER = { update: updateCluster, setManual, shiftGear, gearbox };
+
 // ----- panneau de commande (demandé le 2027-01-02) -----
 // Bouton « Commandes » en jeu : un appui ouvre, rappuyer ferme.
 // Clignotants, warnings, phares, klaxon, caméra, carte, respawn, sortir.
@@ -1215,6 +1719,9 @@ cmdPanel.innerHTML = `
 <button type="button" data-cmd="cruise" aria-pressed="false">◉ Régulateur</button>
 <button type="button" data-cmd="cruiseMinus" aria-label="Baisser la consigne du régulateur">− 5 km/h</button>
 <button type="button" data-cmd="cruisePlus" aria-label="Augmenter la consigne du régulateur">+ 5 km/h</button>
+<button type="button" data-cmd="manual" aria-pressed="false">Boîte manuelle (N)</button>
+<button type="button" data-cmd="shiftDown">Rapport − (B)</button>
+<button type="button" data-cmd="shiftUp">Rapport + (E)</button>
 </div>`;
 const cmdStyle = document.createElement('style');
 cmdStyle.textContent = `#pmd-cmdbtn{position:absolute;top:calc(14px + clamp(92px,16vh,124px) + 108px);right:14px;pointer-events:auto;
@@ -1277,7 +1784,7 @@ setInterval(() => { // frein coupé côté physique, sortie voiture, menu : HUD 
 function syncCmdPanel() {
   const set = (name, on) => cmdPanel.querySelector(`[data-cmd="${name}"]`)?.setAttribute('aria-pressed', String(!!on));
   set('indL', indicator === -1); set('indR', indicator === 1);
-  set('haz', hazardsOn); set('lights', lightsOn); set('cruise', cruise.on);
+  set('haz', hazardsOn); set('lights', lightsOn); set('cruise', cruise.on); set('manual', gearbox.manual);
 }
 function toggleCmdPanel(force) {
   cmdOpen = force !== undefined ? force : !cmdOpen;
@@ -1306,8 +1813,38 @@ cmdPanel.addEventListener('pointerup', e => {
   else if (cmd === 'cruise') setCruise(!cruise.on);
   else if (cmd === 'cruisePlus') bumpCruise(5);
   else if (cmd === 'cruiseMinus') bumpCruise(-5);
+  else if (cmd === 'manual') setManual(!gearbox.manual);
+  else if (cmd === 'shiftUp') shiftGear(1);
+  else if (cmd === 'shiftDown') shiftGear(-1);
   syncCmdPanel();
 });
 syncCmdPanel();
 window.__PMD_CMD = { toggle: toggleCmdPanel, get open() { return cmdOpen; } };
 window.__PMD_CRUISE_API = { set: setCruise, bump: bumpCruise, state: cruise };
+
+// Crochet de vérification (mesures refonte) : liste, chargement et
+// comptage des morceaux de chaque BMW, sans effet sur le jeu.
+window.__PMD_CARS_DEBUG = {
+  list: () => CARS.map(c => c.id),
+  async measure(id) {
+    const c = CARS.find(x => x.id === id);
+    const t0 = performance.now();
+    const model = await loadCar(c);
+    let meshes = 0, tris = 0, merged = 0;
+    model.traverse(o => {
+      if (!o.isMesh) return;
+      meshes++;
+      if (o.userData.pmdMergedBody) merged++;
+      const g = o.geometry;
+      tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
+    });
+    const parts = [];
+    model.traverse(o => { if (o.isMesh) parts.push([o.name || '', o.material?.name || '', o.visible,
+      Math.round((o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3),
+      o.userData.pmdMergedBody ? 'merged' : '',
+      (() => { o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox;
+        return [b.min.x,b.min.y,b.min.z,b.max.x,b.max.y,b.max.z].map(v=>+v.toFixed(2)); })(),
+      [...o.geometry.attributes.position.array.slice(0,9)].map(v=>+v.toFixed(3))]); });
+    return { id, ms: Math.round(performance.now() - t0), meshes, merged, tris: Math.round(tris), parts };
+  },
+};

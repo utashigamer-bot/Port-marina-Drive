@@ -115,6 +115,7 @@ function tireKinematics(o){
   const offs=o.offsets||[[1.45,-0.79],[1.45,0.79],[-1.45,-0.79],[-1.45,0.79]];
   const track=Math.max(0.8,Math.abs(offs[1][1]-offs[0][1]));
   const grip=o.surfaceGrip===undefined?1:o.surfaceGrip;
+  const pool=o._pool||(o._pool=[{},{},{},{}]);
   return offs.map((off,i)=>{
     const front=i<2,side=off[1]>0?1:-1;
     const steerI=front?ackermannSteer(o.steer||0,o.wheelbase,track,side):0;
@@ -150,8 +151,9 @@ function tireKinematics(o){
       target*=1-lock;
       slipRatio=Math.max(slipRatio,lock);
     }
-    return{groundSpeed:ground,radius,steer:steerI,targetSpin:target,
-      slipRatio:Math.min(1.5,slipRatio),front,side};
+    const r=pool[i];r.groundSpeed=ground;r.radius=radius;r.steer=steerI;
+    r.targetSpin=target;r.slipRatio=Math.min(1.5,slipRatio);r.front=front;r.side=side;
+    return r;
   });
 }
 /* Hauteur locale exacte du pivot de roue pour que le pneu touche
@@ -291,7 +293,7 @@ function physicsStep(st,input,dt,params,colliders){
   for(let i=0;i<steps;i++){
     /* --- Entrées progressives (clavier = tout-ou-rien, on lisse) --- */
     const sRate=(Math.abs(steerRaw)>Math.abs(st.steerInput)&&
-      Math.sign(steerRaw)===Math.sign(st.steerInput||steerRaw))?9.0:12.0;
+      Math.sign(steerRaw)===Math.sign(st.steerInput||steerRaw))?11.0:15.0;
     st.steerInput+=(steerRaw-st.steerInput)*(1-Math.exp(-h*sRate));
     if(Math.abs(steerRaw)<0.01&&Math.abs(st.steerInput)<0.02)st.steerInput=0;
     st.gasSmooth+=(gasRaw-st.gasSmooth)*(1-Math.exp(-h*(gasRaw>st.gasSmooth?11:16)));
@@ -517,9 +519,11 @@ function physicsStep(st,input,dt,params,colliders){
        franchement (plus fort sur les rapports courts, régime qui
        monte avec la vitesse dans le rapport) ; embrayage/N = roue
        libre ; en auto, frein moteur léger au relâchement. */
-    if(gasRaw<0.05&&brakeRaw<0.05&&vf>0.2)
-      aLong-=engineBrakingDecel({engineOn,manual,clutch,
-        gear:st.manualGear,maxGear})*(manual?engageFactor:1)*Math.tanh(vf/3);
+    if(gasRaw<0.05&&brakeRaw<0.05&&vf>0.2){
+      const eb=st._eb||(st._eb={});eb.engineOn=engineOn;eb.manual=manual;
+      eb.clutch=clutch;eb.gear=st.manualGear;eb.maxGear=maxGear;
+      aLong-=engineBrakingDecel(eb)*(manual?engageFactor:1)*Math.tanh(vf/3);
+    }
     if(vf>vmaxEff)aLong-=(vf-vmaxEff)*1.2;
     if(vf<-6.5)aLong+=(-6.5-vf)*2;
     ax=aLong;
@@ -530,14 +534,14 @@ function physicsStep(st,input,dt,params,colliders){
        2026.12.12-7 : Léo-Paul trouvait la voiture limitée en virage).
        En drift, +22 % seulement pour garder la récupération facile. */
     const speedAbs=Math.abs(vf);
-    const yawMax=(1.09/(1+speedAbs/78))*P.yawScale*(1+0.22*st.drift)*(0.72+0.28*surfGrip);
+    const yawMax=(1.22/(1+speedAbs/86))*P.yawScale*(1+0.22*st.drift)*(0.72+0.28*surfGrip);
     let yawTarget=st.steerInput*yawMax*Math.tanh(speedAbs/2.5);
     if(vf<0)yawTarget=-yawTarget; /* marche arrière : sens inversé, comme une vraie voiture */
     /* Aide à la récupération : contre-braquer en drift calme la rotation. */
     if(st.drift>0.3&&Math.sign(st.steerInput)!==0&&
        Math.sign(st.steerInput)!==Math.sign(st.yawRate)&&Math.abs(st.yawRate)>0.15)
       yawTarget*=0.35;
-    const yawResponse=st.drift>0.3?6.0:12.0;
+    const yawResponse=st.drift>0.3?6.5:15.0;
     st.yawRate+=(yawTarget-st.yawRate)*(1-Math.exp(-h*yawResponse));
     st.heading+=st.yawRate*h;
     /* Angle visuel des roues avant : plein braquage visible à
@@ -603,11 +607,13 @@ function physicsStep(st,input,dt,params,colliders){
        (lacet et braquage compris), avec patinage/blocage explicites
        et inertie de roue : pas de vitesse bizarre, sens correct en
        marche arrière, avant braquées en Ackermann. */
-    const kin=tireKinematics({vf,vr,yawRate:st.yawRate,steer:st.steer,
-      offsets:tireOffsets(P),radii:P.wheelRadii,
-      wheelRadius:P.wheelRadius,wheelbase:P.wheelbase,
-      gas:gasRaw,brake:brakeRaw,hand,longSlip,boosting,
-      surfaceGrip:surfGrip});
+    const ko=st._kinIn||(st._kinIn={});
+    ko.vf=vf;ko.vr=vr;ko.yawRate=st.yawRate;ko.steer=st.steer;
+    ko.offsets=tireOffsets(P);ko.radii=P.wheelRadii;
+    ko.wheelRadius=P.wheelRadius;ko.wheelbase=P.wheelbase;
+    ko.gas=gasRaw;ko.brake=brakeRaw;ko.hand=hand;ko.longSlip=longSlip;
+    ko.boosting=boosting;ko.surfaceGrip=surfGrip;
+    const kin=tireKinematics(ko);
     st.tireKin=kin;
     for(let wi=0;wi<4;wi++){
       const target=kin[wi].targetSpin;

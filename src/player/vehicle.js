@@ -423,9 +423,13 @@ export function createVehicle(env) {
       // registerPhysics) ; on les donne à sa physique, qui glisse le long
       // des murs. Interrupteur unique retirable : __PMD_BUILDING_COLLISIONS
       // dans src/jarvis-bmw.js. À false, aucun mur n'est passé (avant).
-      const segs = [];
+      // Objets réutilisés d'un pas à l'autre (120 Hz) : avant, un tableau,
+      // un Set et un objet par mur étaient alloués à chaque pas, le ramasse-
+      // miettes faisait des micro-saccades (« cran par cran » sur PC modeste).
+      const pool = car._bmwPool || (car._bmwPool = { segs: [], seen: new Set(), input: {}, params: null, plan: null });
+      const segs = pool.segs; segs.length = 0;
       if (window.__PMD_BUILDING_COLLISIONS !== false) {
-        const seen = new Set(); // la grille renvoie un segment par cellule traversée
+        const seen = pool.seen; seen.clear(); // la grille renvoie un segment par cellule traversée
         const carY = groundY(car.x, car.z) + (car.deck || 0);
         walls2d.query(car.x - 8, car.z - 8, car.x + 8, car.z + 8, w => {
           if (seen.has(w)) return; seen.add(w);
@@ -434,7 +438,10 @@ export function createVehicle(env) {
           // mur bas franchi / toit dépassé : pas de mur invisible en l'air
           const mx = (w[0] + w[2]) / 2, mz = (w[1] + w[3]) / 2;
           if (clearsVehicle(w, mx, mz, carY, groundY)) return;
-          segs.push({ seg: true, x1: w[0], z1: w[1], x2: w[2], z2: w[3], r: 0 });
+          let o = segs[segs.length];
+          if (!o) { o = { seg: true, r: 0 }; segs.push(o); }
+          o.x1 = w[0]; o.z1 = w[1]; o.x2 = w[2]; o.z2 = w[3];
+          segs.length++;
         });
       }
       const dim = window.__PMD_BMW_DIM || { length: 4.8, width: 1.92, wheelbase: 2.9 };
@@ -452,18 +459,31 @@ export function createVehicle(env) {
           else if (err < -1.6) brakeIn = Math.max(brakeIn, 0.28); // descente : retient sans freiner fort
         }
       }
-      const out = bmwPhysicsStep(st, {
-        gas: gasIn,
-        brake: brakeIn,
-        hand: !!keys.Space, steer: sIn, boost: nosKey, engineOn: true,
-      }, dt, {
-        wheelbase: dim.wheelbase, wheelRadius: 0.36, accel: 10.5, vmax: 69.4,
-        brakeDecel: 15.8, latAccel: 22, mapLimit: 1e9, carLength: dim.length, carWidth: dim.width, gearCount: 8,
-        surfacePlan: { getGroundHeight: (x, z) => {
-          const l = hooks.level ? hooks.level(x, z, groundY(car.x, car.z) + (car.deck || 0) + 0.3) : NaN;
-          return Number.isFinite(l) ? l : groundY(x, z) + (raisedMask(x, z) ? CURB : 0);
-        } },
-      }, segs);
+      // Boîte manuelle / semi-auto (panneau Commandes, palettes E/A ou
+      // boutons +/-, src/jarvis-bmw.js) : sa physique gère rapports,
+      // rupteur, frein moteur et régime ; on ne fait que lui passer l'état.
+      const gb2 = window.__PMD_GEARBOX;
+      if (gb2?.shift) { st.manualGear = Math.max(-1, Math.min(dim.gears || 8, (st.manualGear || 1) + gb2.shift)); gb2.shift = 0; }
+      if (gb2 && gb2.manual && st.manualGear === undefined) st.manualGear = 1;
+      if (!pool.plan) pool.plan = { getGroundHeight: (x, z) => {
+        const l = hooks.level ? hooks.level(x, z, groundY(car.x, car.z) + (car.deck || 0) + 0.3) : NaN;
+        return Number.isFinite(l) ? l : groundY(x, z) + (raisedMask(x, z) ? CURB : 0);
+      } };
+      if (!pool.params || pool.paramsDim !== dim) {
+        pool.paramsDim = dim;
+        pool.params = {
+          wheelbase: dim.wheelbase, wheelRadius: dim.wheelRadius || 0.36,
+          accel: dim.accel || 10.5, vmax: dim.vmax || 69.4,
+          brakeDecel: 16.5, latAccel: 22, mapLimit: 1e9,
+          carLength: dim.length, carWidth: dim.width, gearCount: dim.gears || 8,
+          surfacePlan: pool.plan,
+        };
+      }
+      const inp = pool.input;
+      inp.gas = gasIn; inp.brake = brakeIn; inp.hand = !!keys.Space;
+      inp.steer = sIn; inp.boost = nosKey; inp.engineOn = true;
+      inp.manual = !!gb2?.manual; inp.semi = true; // palettes : embrayage géré, pas de calage
+      const out = bmwPhysicsStep(st, inp, dt, pool.params, segs);
       car.x = st.x; car.z = st.z; car.vx = st.vx; car.vz = st.vz;
       car.th = st.heading + PI / 2; car.vf = out.vf; car.w = st.yawRate || 0;
       car.steer = st.steer || 0; car.ax = out.ax; car.ay = out.ay;
@@ -471,8 +491,10 @@ export function createVehicle(env) {
       car.hb = !!keys.Space && Math.abs(out.vf) > 1;
       car.braking = !!(keys.KeyS || keys.ArrowDown) && out.vf > 0.5;
       car.skid = out.drifting ? 0.8 : 0; car.scrape = out.hit ? Math.abs(out.vf) : 0;
-      const gg = bmwGear(out.vf, 69.4, false, null);
+      const gg = out.gear ? { gear: out.gear, rpm: out.rpm ?? 0.11 }
+        : bmwGear(out.vf, dim.vmax || 69.4, !!dim.electric, { gears: dim.gears || 8 });
       car.gear = Math.max(1, parseInt(gg.gear, 10) || 1); car.rpm = gg.rpm;
+      car._bmwGearLabel = gg.gear; car._bmwRpm = gg.rpm;
       car.lastVf = out.vf; car.nosOn = out.boosting; car.nosAmt = out.boosting ? 1 : 0;
       // Impact caméra : un seul choc par contact (avant : rafraîchi à chaque
       // pas en raclant un mur -> buzz permanent). Réarmé après 0,45 s libre.
@@ -480,19 +502,31 @@ export function createVehicle(env) {
         if ((car._bmwHitCool || 0) <= 0 && Math.abs(out.vf) > 4) hitMag = Math.max(hitMag, Math.min(6, Math.abs(out.vf) * 0.35));
         car._bmwHitCool = 0.45;
       } else car._bmwHitCool = Math.max(0, (car._bmwHitCool || 0) - dt);
-      // caisse : roulis/tangage de son jeu + relief sous les roues
-      const sn2 = Math.sin(car.th), cs2 = Math.cos(car.th);
-      const side2 = (groundY(car.x + cs2 * 0.8, car.z - sn2 * 0.8) - groundY(car.x - cs2 * 0.8, car.z + sn2 * 0.8)) / 1.6;
-      const rollT = clamp(out.ay * 0.0045, -0.07, 0.07) + Math.atan(side2) + (st.tireRoll || 0) * 0.5;
-      const pitchT = clamp(-out.ax * 0.005, -0.06, 0.06) + (st.tirePitch || 0) * 0.5;
+      // Caisse sur ses 4 roues (refonte 2027-01-02) : avant, la hauteur
+      // suivait le CENTRE de la voiture (trottoir seulement quand le centre
+      // y était) et tangage/roulis du sol étaient divisés par deux : la BMW
+      // planait, monter un trottoir ne se voyait pas. Maintenant la hauteur
+      // suit la moyenne des 4 roues (physique, ressorts/amortisseurs),
+      // l'avant monte d'abord, puis l'arrière, avec le petit rebond.
+      const rollT = clamp(out.ay * 0.0045, -0.07, 0.07) + (st.tireRoll || 0);
+      const pitchT = clamp(-out.ax * 0.005, -0.06, 0.06) + (st.tirePitch || 0);
       settleBody(car, T, rollT, pitchT, dt);
       const gb = groundY(car.x, car.z);
       const ly = hooks.level ? hooks.level(car.x, car.z, gb + (car.deck || 0) + 0.3) : NaN;
       const tgt = Number.isFinite(ly) ? ly - gb : 0;
       car.deck = (car.deck || 0) + (tgt - (car.deck || 0)) * Math.min(1, 20 * dt);
       if (Math.abs(car.deck) < 0.002) car.deck = 0;
-      car.lift += ((raisedMask(car.x, car.z) ? CURB : 0) + car.deck - car.lift) * Math.min(1, 25 * dt);
-      car.hopV += (-170 * car.hop - 8 * car.hopV) * dt; car.hop += car.hopV * dt;
+      const wheelLift = Number.isFinite(st.bodyY) ? clamp(st.bodyY - gb, -0.6, 1.2) : (raisedMask(car.x, car.z) ? CURB : 0) + car.deck;
+      const prevLift = car.lift;
+      car.lift += (wheelLift - car.lift) * (1 - Math.exp(-dt * 18));
+      // choc de bordure : impulsion de suspension proportionnelle à la
+      // montée brutale des roues, amortie ensuite (visible, pas un saut)
+      const liftRate = dt > 0 ? (car.lift - prevLift) / dt : 0;
+      if (Math.abs(out.vf) > 1.5 && liftRate > 0.55 && (car._curbCool || 0) <= 0) {
+        car.hopV += Math.min(0.85, liftRate * 0.55); car._curbCool = 0.35;
+      }
+      car._curbCool = Math.max(0, (car._curbCool || 0) - dt);
+      car.hopV += (-170 * car.hop - 9 * car.hopV) * dt; car.hop += car.hopV * dt;
       car.spin += out.vf * dt / 0.36;
       car.lean = clamp(car.roll / 0.07, -1, 1) * 0.2; car.tip = 0;
       return;

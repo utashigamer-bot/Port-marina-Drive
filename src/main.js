@@ -1612,7 +1612,12 @@ function frame(now) {
   if (game.state === 'play') {
     beginImpactFrame();
     vehicle.updateWalk(car,dt);
-    for (acc += dt; acc >= STEP; acc -= STEP) {
+    // PC modeste : plafonner le rattrapage physique (avant, une frame lente
+    // enchaînait jusqu'à 12 pas de 120 Hz, la suivante encore plus lente :
+    // le « cran par cran »). Au-delà de 6 pas on abandonne le retard, le
+    // jeu ralentit un instant au lieu de saccader en permanence.
+    acc = Math.min(acc + dt, STEP * 6);
+    for (; acc >= STEP; acc -= STEP) {
       savePose();
       // The props solver assumes the player is the full size and mass of a car.
       // Applying it to the pedestrian pushes the actor back from parked props
