@@ -224,6 +224,9 @@ body.pmd-playing #pmd-hud{display:block}
 #pmd-hud .speedunit{font-size:13px;letter-spacing:.22em;opacity:.9}
 #pmd-hud .speedbar{height:6px;border-radius:3px;background:rgba(255,255,255,.18);margin-top:6px;overflow:hidden}
 #pmd-hud .speedbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--bmw-light),var(--bmw));border-radius:3px;transition:width .15s}
+#pmd-cruise-hud{margin-top:7px;display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(28,105,212,.88);
+ border:1px solid var(--bmw-light);font:700 13px 'Barlow',system-ui,sans-serif;letter-spacing:.04em}
+#pmd-cruise-hud[hidden]{display:none}
 #pmd-hud .pausebtn{position:absolute;top:calc(14px + clamp(92px,16vh,124px));right:14px;pointer-events:auto;
  width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(5,9,15,.72);color:#fff;
  font-size:17px;cursor:pointer}
@@ -293,6 +296,7 @@ const HELP = `<table>
 <tr><td><kbd>Shift</kbd></td><td>Turbo</td></tr>
 <tr><td><kbd>H</kbd></td><td>Klaxon</td></tr>
 <tr><td><kbd>L</kbd></td><td>Phares</td></tr>
+<tr><td><kbd>Y</kbd> puis <kbd>+</kbd> / <kbd>-</kbd></td><td>Régulateur de vitesse (frein pour couper)</td></tr>
 <tr><td><kbd>Échap</kbd> ou <kbd>P</kbd></td><td>Pause</td></tr>
 <tr><td>Minimap</td><td>En bas à gauche, comme sur ta photo</td></tr>
 <tr><td>Téléphone</td><td>Boutons tactiles à l'écran, paysage conseillé</td></tr></table>`;
@@ -344,7 +348,7 @@ const hud = document.createElement('div'); hud.id = 'pmd-hud';
 hud.innerHTML = `<div class="carname"><span class="roundel"></span><span id="pmd-hud-car"></span></div>
 <div class="objectif"><b>Objectif</b>Conduis dans Palerme et profite de la route !</div>
 <div class="speedbox"><div class="speednum" id="pmd-speed">0</div><div class="speedunit">KM/H</div>
-<div class="speedbar"><i id="pmd-speedbar"></i></div></div>
+<div class="speedbar"><i id="pmd-speedbar"></i></div><div id="pmd-cruise-hud" hidden>◉ Régulateur <b id="pmd-cruise-val">50</b> km/h</div></div>
 <button class="pausebtn" id="pmd-pausebtn" aria-label="Pause">❚❚</button>`;
 document.body.append(hud);
 
@@ -1152,6 +1156,9 @@ cmdPanel.innerHTML = `
 <button type="button" data-cmd="map">Grande carte</button>
 <button type="button" data-cmd="respawn">Respawn</button>
 <button type="button" data-cmd="foot">Sortir / Rentrer</button>
+<button type="button" data-cmd="cruise" aria-pressed="false">◉ Régulateur</button>
+<button type="button" data-cmd="cruiseMinus" aria-label="Baisser la consigne du régulateur">− 5 km/h</button>
+<button type="button" data-cmd="cruisePlus" aria-label="Augmenter la consigne du régulateur">+ 5 km/h</button>
 </div>`;
 const cmdStyle = document.createElement('style');
 cmdStyle.textContent = `#pmd-cmdbtn{position:absolute;top:calc(14px + clamp(92px,16vh,124px) + 108px);right:14px;pointer-events:auto;
@@ -1176,10 +1183,45 @@ html.pmd-phone #pmd-cmdpanel button{min-height:46px;font-size:13px;padding:6px 4
 document.head.append(cmdStyle);
 hud.append(cmdBtn, cmdPanel);
 let cmdOpen = false;
+// ----- régulateur de vitesse : panneau Commandes + touche Y, + / - consigne -----
+// L'état vit dans window.__PMD_CRUISE, lu par src/player/vehicle.js qui dose
+// gaz/frein dans sa physique et coupe dès que le conducteur freine.
+const cruise = window.__PMD_CRUISE = { on: false, targetKmh: 50 };
+function cruiseHud() {
+  const el = document.getElementById('pmd-cruise-hud');
+  if (el) { el.hidden = !cruise.on; document.getElementById('pmd-cruise-val').textContent = cruise.targetKmh; }
+}
+function setCruise(on) {
+  const car = window.__PMD?.car;
+  if (on && (!playing || window.__PMD?.onFoot)) return;
+  if (on) { // consigne = vitesse actuelle, arrondie à 5, mini 30 km/h
+    const kmh = Math.abs(car?.vf || 0) * 3.6;
+    cruise.targetKmh = Math.max(30, Math.min(200, Math.round(kmh / 5) * 5));
+  }
+  cruise.on = !!on; cruiseHud(); syncCmdPanel();
+}
+function bumpCruise(d) {
+  cruise.targetKmh = Math.max(20, Math.min(220, cruise.targetKmh + d));
+  if (!cruise.on && playing && !window.__PMD?.onFoot) cruise.on = true; // + / - active aussi, consigne choisie gardée
+  cruiseHud(); syncCmdPanel();
+}
+addEventListener('keydown', e => {
+  if (!playing || e.repeat || origMapOpen) return;
+  if (e.code === 'KeyY') { e.preventDefault(); setCruise(!cruise.on); }
+  else if (cruise.on && (e.code === 'Equal' || e.code === 'NumpadAdd')) { e.preventDefault(); bumpCruise(5); }
+  else if (cruise.on && (e.code === 'Minus' || e.code === 'NumpadSubtract')) { e.preventDefault(); bumpCruise(-5); }
+}, true);
+setInterval(() => { // frein coupé côté physique, sortie voiture, menu : HUD et panneau suivent
+  if (cruise.on && (!playing || window.__PMD?.onFoot)) cruise.on = false;
+  cruiseHud();
+  const b = cmdPanel.querySelector('[data-cmd="cruise"]');
+  if (b) { b.setAttribute('aria-pressed', String(cruise.on));
+    b.textContent = cruise.on ? `◉ Régulateur ${cruise.targetKmh}` : '◉ Régulateur'; }
+}, 300);
 function syncCmdPanel() {
   const set = (name, on) => cmdPanel.querySelector(`[data-cmd="${name}"]`)?.setAttribute('aria-pressed', String(!!on));
   set('indL', indicator === -1); set('indR', indicator === 1);
-  set('haz', hazardsOn); set('lights', lightsOn);
+  set('haz', hazardsOn); set('lights', lightsOn); set('cruise', cruise.on);
 }
 function toggleCmdPanel(force) {
   cmdOpen = force !== undefined ? force : !cmdOpen;
@@ -1205,7 +1247,11 @@ cmdPanel.addEventListener('pointerup', e => {
     if (c._bmw) c._bmw = null;
   }
   else if (cmd === 'foot') dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyF', key: 'f' }));
+  else if (cmd === 'cruise') setCruise(!cruise.on);
+  else if (cmd === 'cruisePlus') bumpCruise(5);
+  else if (cmd === 'cruiseMinus') bumpCruise(-5);
   syncCmdPanel();
 });
 syncCmdPanel();
 window.__PMD_CMD = { toggle: toggleCmdPanel, get open() { return cmdOpen; } };
+window.__PMD_CRUISE_API = { set: setCruise, bump: bumpCruise, state: cruise };

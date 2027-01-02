@@ -485,16 +485,16 @@ function boatMaterial() {
 // Drowning lines [Italian/Palermitan, English]: the card shows the one of the language chosen (the same text is in assets/sea/lines.md for review)
 // ---------------------------------------------------------------------------------------------------------------
 const LINES = [
-  ['Minchia, e unni pensavi d’annari? A Tunisi?', 'Damn, where did you think you were going? Tunis?'],
-  ['Il Foro Italico finisce lì, genio. Dopo c’è il mare.', 'The Foro Italico ends there, genius. After that it’s the sea.'],
-  ['Santa Rosalia fa miracoli, ma non per chi guida così.', 'Santa Rosalia works miracles, but not for driving like that.'],
-  ['Cercavi un arancino, hai trovato il fondale.', 'You were after an arancino, you found the seabed.'],
-  ['A mari ci vai câ vairca, no câ lapa!', 'You go to sea in a boat, not in a lapa!'],
-  ['Nemmeno il tempo di dire “cannolo” e sei già sott’acqua.', 'Not even time to say “cannolo” and you’re already under.'],
-  ['Ti serviva una granita, ma questa è salata.', 'You wanted a granita, but this one is salty.'],
-  ['Talìa chi biaḍḍu bagnu! puru foara staciuni.', 'Look at that swim! Out of season, too.'],
-  ['La lapa galleggia come un sasso. Lo sapevi? Ora sì.', 'The lapa floats like a rock. Did you know? Now you do.'],
-  ['Mamma mia, che tuffo. Voto: sei e mezzo.', 'Mamma mia, what a dive. Score: six and a half.'],
+  ['Minchia, e unni pensavi d’annari? A Tunisi?', 'Mais où tu pensais aller, champion ? À Tunis ?'],
+  ['Il Foro Italico finisce lì, genio. Dopo c’è il mare.', 'La route s’arrête là, génie. Après, c’est la mer.'],
+  ['Santa Rosalia fa miracoli, ma non per chi guida così.', 'Même les miracles ont leurs limites avec une conduite pareille.'],
+  ['Cercavi un arancino, hai trovato il fondale.', 'Tu cherchais une glace, tu as trouvé le fond de la mer.'],
+  ['A mari ci vai câ vairca, no câ lapa!', 'En mer, on va en bateau, pas en BMW !'],
+  ['Nemmeno il tempo di dire “cannolo” e sei già sott’acqua.', 'Pas le temps de dire « cannolo », tu es déjà sous l’eau.'],
+  ['Ti serviva una granita, ma questa è salata.', 'Tu voulais te rafraîchir, mais là, c’est salé.'],
+  ['Talìa chi biaḍḍu bagnu! puru foara staciuni.', 'Beau plongeon ! Même hors saison.'],
+  ['La lapa galleggia come un sasso. Lo sapevi? Ora sì.', 'Ta BMW flotte comme un caillou. Tu le savais ? Maintenant oui.'],
+  ['Mamma mia, che tuffo. Voto: sei e mezzo.', 'Quel plongeon ! Note : six et demi sur dix.'],
 ];
 const SHOUTS = ['Minchia!', 'Mamma mia!', 'Bieḍḍa matri!', 'Aiuto!'];
 
@@ -1108,22 +1108,22 @@ export function createSea({ scene, camera: cam0, renderer, sun, SUN_DIR, D, grou
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Game over overlay (rosanero panels, same look as the shell's menus)
+// Game over overlay (Port Marina Drive : noir/bleu BMW, tout en français)
 // ---------------------------------------------------------------------------------------------------------------
 function buildOverlay() {
   const css = `
 #sea-go { position: fixed; inset: 0; z-index: 800; display: flex; align-items: center; justify-content: center; pointer-events: none;
   padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
-  background: radial-gradient(ellipse 85% 65% at 50% 45%, rgba(11,7,9,.25), rgba(11,7,9,.82)), linear-gradient(180deg, rgba(11,7,9,.15) 40%, rgba(90,25,60,.5) 85%, rgba(28,105,212,.3));
+  background: radial-gradient(ellipse 85% 65% at 50% 45%, rgba(5,8,13,.25), rgba(5,8,13,.84)), linear-gradient(180deg, rgba(5,8,13,.15) 40%, rgba(11,61,145,.45) 85%, rgba(28,105,212,.32));
   opacity: 0; visibility: hidden; transition: opacity .7s ease, visibility 0s linear .7s; font-family: var(--pd-sans, 'Barlow', system-ui, sans-serif); color: #fff;
   -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 #sea-go.on { opacity: 1; visibility: visible; pointer-events: auto; transition-delay: 0s; }
 #sea-go * { box-sizing: border-box; }
 .sea-card { position: relative; width: min(92vw, 640px); max-height: 100%; overflow: hidden; padding: clamp(14px, 3.4vh, 30px) clamp(18px, 3.6vw, 38px) clamp(16px, 3.6vh, 32px); border-radius: 6px; text-align: center;
-  background: linear-gradient(180deg, rgba(28,18,24,.92), rgba(11,7,10,.94)); box-shadow: inset 0 0 0 2px rgba(143,195,242,.4), 0 14px 50px rgba(8,2,20,.6);
+  background: linear-gradient(180deg, rgba(10,16,26,.94), rgba(5,8,13,.96)); box-shadow: inset 0 0 0 2px rgba(143,195,242,.4), 0 14px 50px rgba(8,2,20,.6);
   transform: translateY(14px) scale(.98); transition: transform .5s cubic-bezier(.2,.9,.3,1.2); }
 #sea-go.on .sea-card { transform: none; }
-.sea-card::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: linear-gradient(90deg, #8fc3f2, #5aa7e8, #1c69d4, #0b3d91); }
+.sea-card::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: linear-gradient(90deg, #8fc3f2, #1c69d4, #0b3d91, #e22739); }
 .sea-h { margin: 0; font: 400 clamp(44px, 14vh, 92px)/1 var(--pd-race, 'Racing Sans One', Impact, sans-serif); letter-spacing: .05em; text-transform: uppercase; color: #fff;
   text-shadow: 0 0 22px rgba(28,105,212,.85), 0 3px 0 rgba(5,8,13,.9); transform: rotate(-2deg); }
 .sea-sub { margin: 2px 0 0; font: 600 clamp(12px, 2.6vh, 16px)/1 var(--pd-cond, 'Barlow Condensed', sans-serif); letter-spacing: .3em; text-transform: uppercase; color: #8fc3f2; }
@@ -1131,7 +1131,7 @@ function buildOverlay() {
 .sea-btns { display: flex; gap: clamp(10px, 2.4vw, 18px); margin-top: clamp(14px, 3.6vh, 28px); }
 .sea-btn { position: relative; flex: 1 1 0; display: flex; flex-direction: column; justify-content: center; gap: 4px; min-height: clamp(52px, 12vh, 76px); padding: 0 clamp(14px, 3vh, 24px); margin: 0; border: 0; border-radius: 3px; cursor: pointer; text-align: left; color: #fff;
   font: 700 clamp(22px, 5.4vh, 36px)/1 var(--pd-cond, 'Barlow Condensed', sans-serif); letter-spacing: .07em; text-transform: uppercase; touch-action: manipulation; -webkit-appearance: none; appearance: none;
-  background: linear-gradient(90deg, rgba(34,22,28,.9), rgba(14,9,12,.78)); box-shadow: inset 0 0 0 2px rgba(143,195,242,.38), 0 4px 14px rgba(8,2,20,.45);
+  background: linear-gradient(90deg, rgba(16,24,38,.92), rgba(5,8,13,.82)); box-shadow: inset 0 0 0 2px rgba(143,195,242,.38), 0 4px 14px rgba(8,2,20,.45);
   transform: skewX(-11deg); transition: transform .12s ease, background .12s ease, box-shadow .12s ease; }
 .sea-btn::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: linear-gradient(180deg, #8fc3f2, #1c69d4); transition: width .12s ease; }
 .sea-btn > * { display: block; transform: skewX(11deg); padding-left: 10px; }
@@ -1145,8 +1145,8 @@ function buildOverlay() {
 @media (pointer: coarse) { .sea-hint { display: none; } }
 @media (max-width: 560px) { .sea-btns { flex-direction: column; } }`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
-  const root = document.createElement('div'); root.id = 'sea-go'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Game over');
-  root.innerHTML = `<div class="sea-card"><h2 class="sea-h">Tuffo!</h2><p class="sea-sub">Game over &middot; Splash</p>
+  const root = document.createElement('div'); root.id = 'sea-go'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Partie terminée : plongeon');
+  root.innerHTML = `<div class="sea-card"><h2 class="sea-h">Plongeon !</h2><p class="sea-sub">Partie terminée &middot; À l’eau</p>
     <p class="sea-it"></p>
     <div class="sea-btns"><button type="button" class="sea-btn main" data-sea="retry"><span></span></button>
     <button type="button" class="sea-btn" data-sea="menu"><span></span></button></div>
@@ -1156,7 +1156,7 @@ function buildOverlay() {
   const o = {
     onRetry() {}, onMenu() {},
     show(line) {
-      it.textContent = line[li()]; bRetry.firstChild.textContent = T('Riprova', 'Retry'); bMenu.firstChild.textContent = 'Menu'; hint.textContent = T('Invio riprova \u00b7 Esc menu', 'Enter retry \u00b7 Esc menu');
+      it.textContent = line[li()]; bRetry.firstChild.textContent = 'Réessayer'; bMenu.firstChild.textContent = 'Menu'; hint.textContent = 'Entrée : réessayer \u00b7 Échap : menu';
       root.classList.add('on'); bRetry.focus({ preventScroll: true }); bRetry.classList.add('hot'); bMenu.classList.remove('hot'); },
     hide() { root.classList.remove('on'); if (document.activeElement && root.contains(document.activeElement)) document.activeElement.blur(); },
     busy() { bRetry.disabled = bMenu.disabled = true; setTimeout(() => { bRetry.disabled = bMenu.disabled = false; }, 1500); },

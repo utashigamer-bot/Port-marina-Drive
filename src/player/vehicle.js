@@ -411,9 +411,23 @@ export function createVehicle(env) {
         segs.push({ seg: true, x1: w[0], z1: w[1], x2: w[2], z2: w[3], r: 0 });
       });
       const dim = window.__PMD_BMW_DIM || { length: 4.8, width: 1.92, wheelbase: 2.9 };
+      // Régulateur de vitesse (panneau Commandes / touche Y, src/jarvis-bmw.js) :
+      // tient la consigne en dosant gaz et léger frein moteur. Tout freinage
+      // du conducteur (clavier, tactile, frein à main) le coupe aussitôt.
+      const cruise = window.__PMD_CRUISE;
+      const userBrake = !!(keys.KeyS || keys.ArrowDown || car.touchForward < -0.1);
+      let gasIn = up || (car.touchForward > 0.1) ? 1 : 0, brakeIn = userBrake ? 1 : 0;
+      if (cruise?.on) {
+        if (userBrake || keys.Space || car.boarding) cruise.on = false;
+        else {
+          const err = (cruise.targetKmh || 50) / 3.6 - (st.vf ?? car.vf ?? 0);
+          if (err > 0.15) gasIn = Math.max(gasIn, Math.min(1, 0.3 + err * 0.22));
+          else if (err < -1.6) brakeIn = Math.max(brakeIn, 0.28); // descente : retient sans freiner fort
+        }
+      }
       const out = bmwPhysicsStep(st, {
-        gas: up || (car.touchForward > 0.1) ? 1 : 0,
-        brake: (keys.KeyS || keys.ArrowDown || car.touchForward < -0.1) ? 1 : 0,
+        gas: gasIn,
+        brake: brakeIn,
         hand: !!keys.Space, steer: sIn, boost: nosKey, engineOn: true,
       }, dt, {
         wheelbase: dim.wheelbase, wheelRadius: 0.36, accel: 10.5, vmax: 69.4,
