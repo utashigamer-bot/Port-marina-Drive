@@ -107,7 +107,7 @@ const CFG = {
   fullShare: +Q.get('fullshare') || 0.4,    // the share of triCap kept for full detail ahead of the car before the low detail ring is granted (updateWanted)
   conc: 3, concBase: 3, concFast: 5,
   budgetMs: +Q.get('wbudget') || 1.2, // en jeu : travail de construction étalé, moins de saccades, même rendu final
-  sliceMs: +Q.get('wslice') || 0.7,       // one build step (src/core/slice.js)
+  sliceMs: +Q.get('wslice') || 0.85,       // one build step (src/core/slice.js)
   loadMs: +Q.get('wload') || 40,         // ...and while the first loading screen is up (world.hurry === 2): nothing moves behind it, so a frame can be long
   hurryMs: +Q.get('whurry') || 12,        // per-frame build budget while a loading screen or the start transition covers the game (world.hurry)
   viewMargin: 80,                         // metres the camera frustum is widened by when deciding what is in view (the car may turn)
@@ -2489,7 +2489,7 @@ export function createWorld({ scene, camera, renderer, ctx, walls2d, streets, ro
       // visible. Tuiles devant prioritaires via t.key, budget plafonné :
       // au pire des tuiles en retard, jamais un cran par cran.
       const buildMs = world.hurry ? (world.hurry === 2 ? CFG.loadMs : CFG.hurryMs)
-        : spNow > 25 ? 2.0 : spNow > 12 ? 1.6 : CFG.budgetMs;
+        : spNow > 25 ? 3.2 : spNow > 12 ? 2.2 : CFG.budgetMs;
       runTasks(buildMs, probe);
       freeStep();
       for (const t of tiles.values()) if (!t.task && !t.dead) ensureTask(t);

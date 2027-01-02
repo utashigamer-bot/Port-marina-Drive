@@ -102,7 +102,7 @@ document.getElementById('loading')?.remove();
       'Astuce : Shift pour le turbo, Espace pour le frein à main et la fumée.',
       'Palerme entière, reconstruite depuis OpenStreetMap.',
       'On précharge la ville autour de toi, pour rouler sans saccades.'];
-    const tipEl = ov.querySelector('.pl-tip'), barEl = ov.querySelector('.pl-bar i'), pctEl = ov.querySelector('.pl-pct');
+    const tipEl = ov.querySelector('.pl-tip span') || ov.querySelector('.pl-tip'), barEl = ov.querySelector('.pl-bar i'), pctEl = ov.querySelector('.pl-pct');
     let idx = 0;
     const slideTimer = setInterval(() => {
       const els = ov.querySelectorAll('.pl-slide');
@@ -127,11 +127,11 @@ document.getElementById('loading')?.remove();
       const timePct = Math.min(30, elapsed / 11000 * 30);
       const pct = Math.min(99, Math.round(zonePct + timePct));
       barEl.style.width = Math.max(4, pct) + '%';
-      pctEl.textContent = ready ? 'Préparation de la ville… ' + pct + ' %' : 'Chargement de Palerme… ' + pct + ' %';
+      pctEl.innerHTML = pct + ' %<small>' + (ready ? 'PRÉPARATION DE LA VILLE' : 'CHARGEMENT DE PALERME') + '</small>';
       if ((ready && elapsed > 11000) || elapsed > 60000) {
         clearInterval(slideTimer); clearInterval(progTimer);
         if (window.__PMD?.world) window.__PMD.world.hurry = false;
-        barEl.style.width = '100%'; pctEl.textContent = 'Prêt';
+        barEl.style.width = '100%'; pctEl.innerHTML = '100 %<small>PRÊT</small>';
         ov.classList.add('out'); setTimeout(() => ov.remove(), 800);
       }
     }, 250);
@@ -317,7 +317,7 @@ html.pmd-phone #pmd-hud .objectif{display:none !important}
  background:linear-gradient(180deg,rgba(5,7,10,.32),rgba(5,7,10,.72) 78%);padding:18px;box-sizing:border-box}
 #pmd .screen.on{display:flex}
 #pmd .panel{width:min(680px,94vw);max-height:92vh;overflow:auto;background:rgba(5,9,15,.88);border:1px solid rgba(143,195,242,.35);
- border-radius:20px;padding:22px 24px;box-shadow:0 24px 70px rgba(0,0,0,.6);backdrop-filter:blur(10px);box-sizing:border-box}
+ border-radius:20px;padding:22px 24px;box-shadow:0 24px 70px rgba(0,0,0,.6);box-sizing:border-box}
 #pmd .mstripes{height:5px;border-radius:3px;background:linear-gradient(90deg,var(--bmw-light) 0 33%,var(--bmw-dark) 33% 66%,var(--m-red) 66% 100%);margin-bottom:16px}
 #pmd h1{font:700 clamp(30px,6vh,52px)/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.12em;margin:0;text-transform:uppercase}
 #pmd .sub{opacity:.85;margin:6px 0 14px;font-size:15px}
@@ -356,7 +356,7 @@ body.pmd-playing #pmd-hud{display:block}
 #pmd-cruise-hud{margin-top:7px;display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(28,105,212,.88);
  border:1px solid var(--bmw-light);font:700 13px 'Barlow',system-ui,sans-serif;letter-spacing:.04em}
 #pmd-cruise-hud[hidden]{display:none}
-#pmd-hud .pausebtn{position:absolute;top:calc(14px + clamp(92px,16vh,124px));right:14px;pointer-events:auto;
+#pmd-hud .pausebtn{position:absolute;top:198px;right:14px;pointer-events:auto;
  width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(5,9,15,.72);color:#fff;
  font-size:17px;cursor:pointer}
 @media(max-width:700px){#pmd-hud .objectif{display:none}#pmd .panel{padding:16px}}
@@ -376,7 +376,7 @@ body.pmd-playing #pmd-hud{display:block}
 #pmd-home .cars button{flex:0 0 auto;padding:12px 16px;font-size:clamp(13px,2.2vh,16px);white-space:nowrap}
 #pmd-pause .cars{display:flex;flex-wrap:wrap;gap:8px;max-height:34vh;overflow:auto}
 #pmd-home .sel-right{display:flex;flex-direction:column;justify-content:center;min-width:0}
-#pmd-home .spec{background:rgba(5,9,15,.82);border:1px solid rgba(143,195,242,.38);border-radius:20px;padding:18px 20px;backdrop-filter:blur(10px);box-shadow:0 24px 70px rgba(0,0,0,.55)}
+#pmd-home .spec{background:rgba(5,9,15,.82);border:1px solid rgba(143,195,242,.38);border-radius:20px;padding:18px 20px;box-shadow:0 24px 70px rgba(0,0,0,.55)}
 #pmd-home .spec h2{margin:0 0 12px;font:700 clamp(19px,3.4vh,27px)/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase}
 #pmd-home .spec-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
 #pmd-home .spec-grid small{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--bmw-light)}
@@ -1499,7 +1499,7 @@ const camBtn = document.createElement('button');
 camBtn.id = 'pmd-cambtn'; camBtn.type = 'button'; camBtn.textContent = 'Vue';
 camBtn.setAttribute('aria-label', 'Changer de vue caméra');
 const camStyle = document.createElement('style');
-camStyle.textContent = `#pmd-cambtn{position:absolute;top:calc(14px + clamp(92px,16vh,124px) + 54px);right:14px;pointer-events:auto;
+camStyle.textContent = `#pmd-cambtn{position:absolute;top:252px;right:14px;pointer-events:auto;
  min-width:52px;height:44px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.45);
  background:rgba(5,9,15,.78);color:#fff;font:700 15px 'Barlow',system-ui,sans-serif;cursor:pointer;z-index:5}
 html.pmd-phone #pmd-cambtn{top:64px;right:auto;left:70px}
@@ -1580,32 +1580,48 @@ mapCloseBtn.addEventListener('pointerup', e => { e.preventDefault(); e.stopPropa
 // régulateur. Palettes : boutons −/+ à l'écran, touches E (rapport +)
 // et B (rapport −) en manuel, N bascule auto/manuel.
 const gearbox = window.__PMD_GEARBOX = { manual: false, shift: 0 };
+// Vrai combiné esprit BMW M Live Cockpit : deux arcs « haricots » ouverts
+// vers le centre (vitesse à gauche, compte-tours à droite, zone rouge M),
+// aiguilles, chiffres, rapport au centre. En HAUT à droite : rien sur la
+// voiture ni sur la route. Aucun flou d'arrière-plan (coût GPU en ville).
+function clTicks(cx, cy, r, n, labels) {
+  let out = '';
+  for (let i = 0; i <= n; i++) {
+    const f = i / n, a = (150 + f * 240) * Math.PI / 180; // bas-gauche -> haut -> bas-droite, ouvert en bas
+    const x1 = cx + Math.cos(a) * (r - 7), y1 = cy + Math.sin(a) * (r - 7);
+    const x2 = cx + Math.cos(a) * r, y2 = cy + Math.sin(a) * r;
+    out += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="rgba(255,255,255,.75)" stroke-width="2"/>`;
+    if (labels && labels[i] !== undefined) {
+      const tx = cx + Math.cos(a) * (r - 17), ty = cy + Math.sin(a) * (r - 17) + 4;
+      out += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle">${labels[i]}</text>`;
+    }
+  }
+  return out;
+}
 const cluster = document.createElement('div');
 cluster.id = 'pmd-cluster';
 cluster.innerHTML = `
-<svg viewBox="0 0 340 200" aria-hidden="true">
-  <defs><linearGradient id="pmdArc" x1="0" y1="1" x2="1" y2="0">
-    <stop offset="0" stop-color="#1c69d4"/><stop offset=".65" stop-color="#8fc3f2"/><stop offset="1" stop-color="#e2231a"/>
-  </linearGradient></defs>
-  <circle cx="102" cy="104" r="72" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="10"
-    stroke-linecap="round" stroke-dasharray="302 452" transform="rotate(150 102 104)"/>
-  <circle id="pmd-rpm-arc" cx="102" cy="104" r="72" fill="none" stroke="url(#pmdArc)" stroke-width="10"
-    stroke-linecap="round" stroke-dasharray="0 452" transform="rotate(150 102 104)"/>
-  <circle cx="254" cy="104" r="56" fill="none" stroke="rgba(255,255,255,.13)" stroke-width="8"
-    stroke-linecap="round" stroke-dasharray="235 352" transform="rotate(150 254 104)"/>
-  <circle id="pmd-spd-arc" cx="254" cy="104" r="56" fill="none" stroke="#8fc3f2" stroke-width="8"
-    stroke-linecap="round" stroke-dasharray="0 352" transform="rotate(150 254 104)"/>
-  <g font-family="Barlow Condensed,system-ui" fill="rgba(255,255,255,.8)" font-size="14" font-weight="700">
-    <text x="34" y="176">0</text><text x="96" y="24">4</text><text x="158" y="176">8</text>
-    <text x="58" y="132" font-size="11">tr/min ×1000</text>
-    <text x="202" y="164">0</text><text x="238" y="40">150</text><text x="292" y="164">300</text>
+<svg viewBox="0 0 360 150" aria-hidden="true">
+  <path d="M34 107 A62 62 0 1 1 142 107" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="7" stroke-linecap="round"/>
+  <path id="pmd-spd-arc" d="M34 107 A62 62 0 1 1 142 107" fill="none" stroke="#8fc3f2" stroke-width="7" stroke-linecap="round" stroke-dasharray="0 400"/>
+  <path d="M218 107 A62 62 0 1 1 326 107" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="7" stroke-linecap="round"/>
+  <path d="M332 62 A62 62 0 0 1 326 107" fill="none" stroke="#e22739" stroke-width="7" stroke-linecap="round" opacity=".85"/>
+  <path id="pmd-rpm-arc" d="M218 107 A62 62 0 1 1 326 107" fill="none" stroke="#ffb02e" stroke-width="7" stroke-linecap="round" stroke-dasharray="0 400"/>
+  <g font-family="Barlow Condensed,system-ui" fill="rgba(255,255,255,.85)" font-size="13" font-weight="700">
+    ${clTicks(88, 76, 52, 6, ['0','50','100','150','200','250','300'])}
+    ${clTicks(272, 76, 52, 8, ['0','1','2','3','4','5','6','7','8'])}
   </g>
+  <g id="pmd-spd-needle"><line x1="88" y1="76" x2="43" y2="102" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>
+  <g id="pmd-rpm-needle"><line x1="272" y1="76" x2="227" y2="102" stroke="#ffb02e" stroke-width="3" stroke-linecap="round"/></g>
+  <circle cx="88" cy="76" r="5" fill="#dfe7ef"/><circle cx="272" cy="76" r="5" fill="#dfe7ef"/>
+  <text x="88" y="140" text-anchor="middle" font-family="Barlow,system-ui" font-size="10" letter-spacing="2" fill="rgba(255,255,255,.7)">km/h</text>
+  <text x="272" y="140" text-anchor="middle" font-family="Barlow,system-ui" font-size="10" letter-spacing="1" fill="rgba(255,255,255,.7)">tr/min ×1000</text>
 </svg>
 <div class="cl-center">
   <div id="pmd-cl-gear">D1</div>
   <div id="pmd-cl-speed">0</div>
-  <div class="cl-unit">km/h</div>
-  <div id="pmd-cl-mode">AUTO · N manuel</div>
+  <div id="pmd-cl-mode">AUTO</div>
+  <div id="pmd-cl-cruise" hidden>◉ <b>50</b></div>
 </div>
 <div class="cl-paddles">
   <button type="button" id="pmd-shift-down" aria-label="Rapport inférieur">−</button>
@@ -1614,70 +1630,77 @@ cluster.innerHTML = `
 </div>`;
 const clusterStyle = document.createElement('style');
 clusterStyle.textContent = `
-#pmd-cluster{position:absolute;right:14px;bottom:14px;width:min(218px,24vw);z-index:4;pointer-events:none;
- padding:5px 8px 5px;border-radius:17px;background:linear-gradient(180deg,rgba(5,10,18,.88),rgba(5,10,18,.72));
- border:1px solid rgba(143,195,242,.4);box-shadow:0 18px 50px rgba(0,0,0,.55);backdrop-filter:blur(10px);color:#fff}
+#pmd-cluster{position:absolute;top:14px;right:14px;width:min(330px,34vw);z-index:4;pointer-events:none;
+ padding:2px 8px 4px;border-radius:22px;background:linear-gradient(180deg,rgba(4,8,14,.92),rgba(4,8,14,.78));
+ border:1px solid rgba(143,195,242,.45);box-shadow:0 14px 38px rgba(0,0,0,.5);color:#fff}
 #pmd-cluster svg{width:100%;height:auto;display:block}
-#pmd-cluster .cl-center{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);text-align:center}
-#pmd-cl-gear{font:800 20px 'Barlow Condensed',system-ui,sans-serif;color:var(--bmw-light);line-height:1}
-#pmd-cl-speed{font:800 42px 'Barlow Condensed',system-ui,sans-serif;line-height:.95;text-shadow:0 3px 18px rgba(0,0,0,.7)}
-#pmd-cluster .cl-unit{font:700 10px 'Barlow',system-ui,sans-serif;letter-spacing:.22em;color:rgba(255,255,255,.8)}
-#pmd-cl-mode{margin-top:1px;font:700 9px 'Barlow',system-ui,sans-serif;letter-spacing:.12em;color:rgba(255,255,255,.75)}
-#pmd-cluster.manual #pmd-cl-gear{color:#ffb02e}
-#pmd-cluster.manual #pmd-cl-mode{color:#ffb02e}
-#pmd-cluster .cl-paddles{display:flex;gap:5px;justify-content:center;margin-top:1px;pointer-events:auto}
-#pmd-cluster .cl-paddles button{min-width:42px;min-height:34px;padding:0 9px;border-radius:999px;cursor:pointer;
- border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.1);color:#fff;
- font:800 13px 'Barlow',system-ui,sans-serif}
+#pmd-cluster .cl-center{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);text-align:center}
+#pmd-cl-gear{font:800 26px 'Barlow Condensed',system-ui,sans-serif;color:var(--bmw-light);line-height:1}
+#pmd-cl-speed{font:800 40px 'Barlow Condensed',system-ui,sans-serif;line-height:.95}
+#pmd-cl-mode{font:700 10px 'Barlow',system-ui,sans-serif;letter-spacing:.22em;color:rgba(255,255,255,.8)}
+#pmd-cl-cruise{margin-top:2px;font:800 13px 'Barlow',system-ui;color:#7ee2a8}
+#pmd-cluster.manual #pmd-cl-gear,#pmd-cluster.manual #pmd-cl-mode{color:#ffb02e}
+#pmd-cluster .cl-paddles{display:flex;gap:5px;justify-content:center;pointer-events:auto;margin-top:-4px}
+#pmd-cluster .cl-paddles button{min-width:44px;min-height:32px;padding:0 10px;border-radius:999px;cursor:pointer;
+ border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.1);color:#fff;font:800 13px 'Barlow',system-ui,sans-serif}
 #pmd-cluster .cl-paddles button:active{background:var(--bmw)}
-#pmd-hud .pmd-speed{display:none}
-#pmd-hud .speedbox{display:none}
-#pmd-hud .pausebtn{top:14px}
-html.pmd-phone #pmd-cluster{left:auto;right:min(216px,24.5vw);transform:none;bottom:8px;width:min(174px,20vw);padding:3px 6px 4px;border-radius:14px}
-html.pmd-phone #pmd-cl-speed{font-size:34px}
-html.pmd-phone #pmd-cl-gear{font-size:17px}
-html.pmd-phone #pmd-cl-mode{font-size:8px;letter-spacing:.04em}
-html.pmd-phone #pmd-cluster .cl-paddles{gap:4px}
-html.pmd-phone #pmd-cluster .cl-paddles button{min-width:38px;min-height:36px;font-size:12px;padding:0 7px}
+#pmd-spd-needle,#pmd-rpm-needle{will-change:transform}
+#pmd-hud .pmd-speed,#pmd-hud .speedbox{display:none}
+html.pmd-phone #pmd-cluster{top:8px;right:8px;width:min(238px,42vw);border-radius:16px;padding:0 5px 3px}
+html.pmd-phone #pmd-cl-speed{font-size:29px}
+html.pmd-phone #pmd-cl-gear{font-size:19px}
+html.pmd-phone #pmd-cluster .cl-paddles button{min-width:40px;min-height:34px;font-size:12px}
 `;
 document.head.append(clusterStyle);
 hud.append(cluster);
 const clSpeed = cluster.querySelector('#pmd-cl-speed');
 const clGear = cluster.querySelector('#pmd-cl-gear');
 const clMode = cluster.querySelector('#pmd-cl-mode');
+const clCruise = cluster.querySelector('#pmd-cl-cruise');
 const rpmArc = cluster.querySelector('#pmd-rpm-arc');
 const spdArc = cluster.querySelector('#pmd-spd-arc');
-function setArc(arc, frac) {
-  const r = +arc.getAttribute('r'), circ = 2 * Math.PI * r;
-  const len = circ * (2 / 3) * Math.max(0, Math.min(1, frac));
-  arc.style.strokeDasharray = len.toFixed(1) + ' ' + circ.toFixed(1);
-}
-let lastClusterText = '';
+const spdNeedle = cluster.querySelector('#pmd-spd-needle');
+const rpmNeedle = cluster.querySelector('#pmd-rpm-needle');
+let dispKmh = 0, dispRpm = 0, lastClusterText = '', lastCruiseTxt = '';
 function updateCluster() {
   const car = window.__PMD?.car;
   if (!car) return;
-  const kmh = Math.round(Math.abs(car.vf || 0) * 3.6);
+  const kmh = Math.abs(car.vf || 0) * 3.6;
+  const rpmRaw = car._bmwRpm || 0;
+  const rpm = rpmRaw <= 1.2 ? rpmRaw * 8000 : rpmRaw;
+  dispKmh += (kmh - dispKmh) * 0.35; dispRpm += (rpm - dispRpm) * 0.35; // aiguilles fluides
+  const sf = Math.max(0, Math.min(1, dispKmh / 300));
+  const rf = Math.max(0, Math.min(1, (dispRpm - 700) / 7300));
+  spdNeedle.style.transform = `rotate(${(sf * 240).toFixed(1)}deg)`;
+  spdNeedle.style.transformOrigin = '88px 76px';
+  rpmNeedle.style.transform = `rotate(${(rf * 240).toFixed(1)}deg)`;
+  rpmNeedle.style.transformOrigin = '272px 76px';
+  spdArc.style.strokeDasharray = (sf * 260).toFixed(1) + ' 400';
+  rpmArc.style.strokeDasharray = (rf * 260).toFixed(1) + ' 400';
   const label = car._bmwGearLabel || 'N';
   const shown = label === 'N' ? '1' : label;
   const gearTxt = gearbox.manual ? ('M' + shown) : (shown === 'R' ? 'R' : 'D' + shown);
-  const key = kmh + '|' + gearTxt + '|' + gearbox.manual;
+  const key = Math.round(kmh) + '|' + gearTxt + '|' + gearbox.manual;
   if (key !== lastClusterText) {
     lastClusterText = key;
-    clSpeed.textContent = String(kmh);
+    clSpeed.textContent = String(Math.round(kmh));
     clGear.textContent = gearTxt;
-    clMode.textContent = gearbox.manual ? 'MANUEL · E + · B − · N auto' : 'AUTO · N manuel';
+    clMode.textContent = gearbox.manual ? 'MANUEL' : 'AUTO';
     cluster.classList.toggle('manual', gearbox.manual);
     cluster.querySelector('#pmd-mode-btn').textContent = gearbox.manual ? 'Auto' : 'Manuel';
   }
-  setArc(spdArc, kmh / 300);
-  const rpmRaw = car._bmwRpm || 0;
-  const rpm = rpmRaw <= 1.2 ? rpmRaw * 8000 : rpmRaw; // physique : régime normalisé 0..1
-  setArc(rpmArc, (rpm - 700) / 7300);
+  const cr = window.__PMD_CRUISE;
+  const crTxt = cr?.on ? String(cr.targetKmh) : '';
+  if (crTxt !== lastCruiseTxt) {
+    lastCruiseTxt = crTxt;
+    clCruise.hidden = !crTxt;
+    if (crTxt) clCruise.querySelector('b').textContent = crTxt;
+  }
 }
-setInterval(() => { if (playing) updateCluster(); }, 80);
+setInterval(() => { if (playing) updateCluster(); }, 50);
 function setManual(on) {
   gearbox.manual = !!on;
-  if (gearbox.manual) gearbox.shift = 0; // repart du rapport auto actuel
+  if (gearbox.manual) gearbox.shift = 0;
   lastClusterText = ''; updateCluster();
 }
 function shiftGear(d) {
@@ -1726,13 +1749,13 @@ cmdPanel.innerHTML = `
 <button type="button" data-cmd="shiftUp">Rapport + (E)</button>
 </div>`;
 const cmdStyle = document.createElement('style');
-cmdStyle.textContent = `#pmd-cmdbtn{position:absolute;top:calc(14px + clamp(92px,16vh,124px) + 108px);right:14px;pointer-events:auto;
+cmdStyle.textContent = `#pmd-cmdbtn{position:absolute;top:306px;right:14px;pointer-events:auto;
  min-width:52px;height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.45);
  background:rgba(5,9,15,.78);color:#fff;font:700 15px 'Barlow',system-ui,sans-serif;cursor:pointer;z-index:5}
 #pmd-cmdbtn[aria-expanded="true"]{background:var(--bmw);border-color:var(--bmw)}
 #pmd-cmdpanel{display:none;position:absolute;top:calc(14px + clamp(92px,16vh,124px) + 160px);right:14px;z-index:6;
  width:min(300px,86vw);pointer-events:auto;background:rgba(5,9,15,.92);border:1px solid rgba(143,195,242,.45);
- border-radius:18px;padding:14px;box-shadow:0 18px 50px rgba(0,0,0,.6);backdrop-filter:blur(10px)}
+ border-radius:18px;padding:14px;box-shadow:0 18px 50px rgba(0,0,0,.6);}
 #pmd-cmdpanel.on{display:block}
 #pmd-cmdpanel .cmd-title{font:700 17px 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;
  color:var(--bmw-light);margin-bottom:10px}
