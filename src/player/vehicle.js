@@ -473,8 +473,18 @@ export function createVehicle(env) {
         pool.paramsDim = dim;
         pool.params = {
           wheelbase: dim.wheelbase, wheelRadius: dim.wheelRadius || 0.36,
+          wheelOffsets: dim.wheelOffsets, track: dim.track,
           accel: dim.accel || 10.5, vmax: dim.vmax || 69.4,
-          brakeDecel: 16.5, latAccel: 22, mapLimit: 1e9,
+          /* physique par modèle (masse/puissance/mu/CG, jarvis-bmw.js) */
+          mass: dim.mass, powerKw: dim.powerKw, drive: dim.drive,
+          electric: !!dim.electric, frontWeight: dim.frontWeight,
+          cgHeight: dim.cgHeight, mu: dim.mu, muBrake: dim.muBrake,
+          launchAccel: dim.launchAccel, cdA: dim.cdA,
+          steerLock: dim.steerLock, understeerV: dim.understeerV,
+          yawTau: dim.yawTau, rollGain: dim.rollGain,
+          pitchGain: dim.pitchGain, rollOmega: dim.rollOmega,
+          pitchOmega: dim.pitchOmega, regen: dim.regen,
+          mapLimit: 1e9,
           carLength: dim.length, carWidth: dim.width, gearCount: dim.gears || 8,
           surfacePlan: pool.plan,
         };
@@ -508,8 +518,11 @@ export function createVehicle(env) {
       // planait, monter un trottoir ne se voyait pas. Maintenant la hauteur
       // suit la moyenne des 4 roues (physique, ressorts/amortisseurs),
       // l'avant monte d'abord, puis l'arrière, avec le petit rebond.
-      const rollT = clamp(out.ay * 0.0045, -0.07, 0.07) + (st.tireRoll || 0);
-      const pitchT = clamp(-out.ax * 0.005, -0.06, 0.06) + (st.tirePitch || 0);
+      /* roulis/tangage ressort de la physique (par modèle) + pente du
+         sol, signes visuels rig ; la caisse BMW les applique dans
+         jarvis-bmw.js, ici caméra/rig d'origine restent cohérents */
+      const rollT = clamp((st.bodyRoll || 0) + (st.tireRoll || 0), -0.14, 0.14);
+      const pitchT = clamp((st.bodyPitch || 0) - (st.tirePitch || 0), -0.12, 0.12);
       settleBody(car, T, rollT, pitchT, dt);
       const gb = groundY(car.x, car.z);
       const ly = hooks.level ? hooks.level(car.x, car.z, gb + (car.deck || 0) + 0.3) : NaN;
@@ -527,7 +540,7 @@ export function createVehicle(env) {
       }
       car._curbCool = Math.max(0, (car._curbCool || 0) - dt);
       car.hopV += (-170 * car.hop - 9 * car.hopV) * dt; car.hop += car.hopV * dt;
-      car.spin += out.vf * dt / 0.36;
+      car.spin += out.vf * dt / (dim.wheelRadius || 0.36);
       car.lean = clamp(car.roll / 0.07, -1, 1) * 0.2; car.tip = 0;
       return;
     }
@@ -1066,6 +1079,7 @@ export function createVehicle(env) {
       if (busLength) busCabin.fit(horizontalScale);
       else if (!nativeDash) carCabin.fit(horizontalScale);
       layoutCockpitDisplays(tablet, phone, busLength ? 'bus' : 'car', showDisplays, horizontalScale);
+      if (window.__PMD_BMW && phone) phone.root.visible = false; // BMW : pas de téléphone de navigation devant l'écran central 3D
       if (nativeDash && showDisplays) {
         // Keep the centre dial visible, including on narrow screens.
         tablet.root.position.set(-.56,-.365,-1.4);

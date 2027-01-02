@@ -12,57 +12,68 @@ import { initCockpit } from './pmd-cockpit.js';
 // Données constructeur indicatives (versions de référence, vérifiées le 2027-01-01) :
 // M4 Competition 510 ch/650 Nm/3,9 s, M3 480 ch/550 Nm/4,2 s, X5 M Competition 625 ch/750 Nm/3,9 s.
 const CARS = [
-  { id:'m2', name:'BMW M2', short:'M2', file:'models/bmw-m2.glb', L:4.58, W:1.89, wheelbase:2.75, gears:8, accel:10.8, vmax:69.4, credit:'Manuel Contento (CC BY 4.0)',
+  { id:'m2', name:'BMW M2', short:'M2', file:'models/bmw-m2.glb', L:4.58, W:1.89, wheelbase:2.75, gears:8, accel:10.8, vmax:69.4,
+    phys:{mass:1725,powerKw:353,drive:'rwd',fw:0.52,cg:0.46,mu:1.12,muBrake:1.10,launch:8.6,cdA:0.62,lock:0.58,vch:28,tau:0.13,rollG:0.0038,pitchG:0.0032,rollO:7.6,wheel:[0.80,0.366,1.465,-1.302,0.348]}, credit:'Manuel Contento (CC BY 4.0)',
     cat:'Coupé · G87 (2024)', tag:'Compacte et rageuse', bg:'assets/ui/slide-m4-nuit.jpg',
     power:'480 ch', torque:'600 Nm', accelTxt:'4,0 s', top:'250 km/h', engine:'6 cylindres 3,0 L biturbo (S58)',
     gearbox:'Automatique M 8 rapports', drive:'Propulsion', weight:'≈ 1 725 kg', seats:'4 places',
     bars:{Vitesse:90,Accélération:92,'Tenue de route':95} },
-  { id:'m3', name:'BMW M3', short:'M3', file:'models/bmw-m3.glb', L:4.80, W:1.90, wheelbase:2.86, gears:6, accel:10.2, vmax:69.4, credit:'Black Snow (CC BY 4.0)',
+  { id:'m3', name:'BMW M3', short:'M3', file:'models/bmw-m3.glb', L:4.80, W:1.90, wheelbase:2.86, gears:6, accel:10.2, vmax:69.4,
+    phys:{mass:1705,powerKw:353,drive:'rwd',fw:0.51,cg:0.47,mu:1.10,muBrake:1.08,launch:7.9,cdA:0.64,lock:0.57,vch:27,tau:0.14,rollG:0.0040,pitchG:0.0034,rollO:7.4,wheel:[0.79,0.382,1.545,-1.317,0.360]}, credit:'Black Snow (CC BY 4.0)',
     cat:'Berline · G80', tag:'La berline M, équilibrée au quotidien', bg:'assets/ui/slide-m3-cote.jpg',
     power:'480 ch', torque:'550 Nm', accelTxt:'4,2 s', top:'250 km/h', engine:'6 cylindres 3,0 L biturbo (S58)',
     gearbox:'Manuelle 6 rapports', drive:'Propulsion', weight:'≈ 1 705 kg', seats:'5 places',
     bars:{Vitesse:88,Accélération:88,'Tenue de route':93} },
-  { id:'m4', name:'BMW M4', short:'M4', file:'models/bmw-g82-m4.glb', L:4.80, W:1.92, wheelbase:2.86, gears:6, accel:10.2, vmax:69.4, credit:'vecarz (CC BY 4.0)',
+  { id:'m4', name:'BMW M4', short:'M4', file:'models/bmw-g82-m4.glb', L:4.80, W:1.92, wheelbase:2.86, gears:6, accel:10.2, vmax:69.4,
+    phys:{mass:1705,powerKw:353,drive:'rwd',fw:0.51,cg:0.46,mu:1.11,muBrake:1.09,launch:7.9,cdA:0.62,lock:0.57,vch:27,tau:0.135,rollG:0.0039,pitchG:0.0033,rollO:7.5,wheel:[0.87,0.365,1.507,-1.302,0.345]}, credit:'vecarz (CC BY 4.0)',
     cat:'Coupé · G82', tag:'Le coupé M, précis et joueur', bg:'assets/ui/slide-m4-nuit.jpg',
     power:'480 ch', torque:'550 Nm', accelTxt:'4,2 s', top:'250 km/h', engine:'6 cylindres 3,0 L biturbo (S58)',
     gearbox:'Manuelle 6 rapports', drive:'Propulsion', weight:'≈ 1 705 kg', seats:'4 places',
     bars:{Vitesse:88,Accélération:88,'Tenue de route':94} },
-  { id:'m4c', name:'BMW M4 Competition', short:'M4 Competition', file:'models/bmw-m4-competition.glb', L:4.80, W:1.92, wheelbase:2.86, gears:8, accel:11.4, vmax:72.2, credit:'SRT Performance (CC BY 4.0)',
+  { id:'m4c', name:'BMW M4 Competition', short:'M4 Competition', file:'models/bmw-m4-competition.glb', L:4.80, W:1.92, wheelbase:2.86, gears:8, accel:11.4, vmax:72.2,
+    phys:{mass:1775,powerKw:390,drive:'awd',fw:0.52,cg:0.46,mu:1.14,muBrake:1.12,launch:9.7,cdA:0.62,lock:0.56,vch:28,tau:0.13,rollG:0.0037,pitchG:0.0031,rollO:7.7,wheel:[0.80,0.397,1.538,-1.322,0.368]}, credit:'SRT Performance (CC BY 4.0)',
     cat:'Coupé M xDrive · G82 (2024)', tag:'Le coupé M, précis et joueur', bg:'assets/ui/slide-m4-nuit.jpg',
     power:'530 ch', torque:'650 Nm', accelTxt:'3,5 s', top:'250 km/h', engine:'6 cylindres 3,0 L biturbo (S58)',
     gearbox:'Automatique M 8 rapports', drive:'Transmission intégrale M xDrive', weight:'≈ 1 775 kg', seats:'4 places',
     bars:{Vitesse:93,Accélération:95,'Tenue de route':96} },
-  { id:'m5', name:'BMW M5', short:'M5', file:'models/bmw-m5-cs.glb', L:5.10, W:1.97, wheelbase:3.00, gears:8, accel:11.8, vmax:72.2, credit:'fvrenbld (CC BY 4.0), modèle M5 CS F90',
+  { id:'m5', name:'BMW M5', short:'M5', file:'models/bmw-m5-cs.glb', L:5.10, W:1.97, wheelbase:3.00, gears:8, accel:11.8, vmax:72.2,
+    phys:{mass:2435,powerKw:535,drive:'awd',fw:0.54,cg:0.50,mu:1.06,muBrake:1.04,launch:9.8,cdA:0.66,lock:0.54,vch:25,tau:0.17,rollG:0.0046,pitchG:0.0038,rollO:6.8,wheel:[0.84,0.378,1.630,-1.412,0.360]}, credit:'fvrenbld (CC BY 4.0), modèle M5 CS F90',
     cat:'Berline hybride · G90 (2024)', tag:'La berline M surpuissante', bg:'assets/ui/slide-m3-cote.jpg',
     power:'727 ch', torque:'1 000 Nm', accelTxt:'3,5 s', top:'250 km/h', engine:'V8 4,4 L biturbo hybride',
     gearbox:'Automatique M 8 rapports', drive:'Transmission intégrale M xDrive', weight:'≈ 2 435 kg', seats:'5 places',
     bars:{Vitesse:94,Accélération:96,'Tenue de route':88} },
-  { id:'m8', name:'BMW M8 Competition', short:'M8 Competition', file:'models/bmw-m6.glb', L:4.87, W:1.91, wheelbase:2.83, gears:8, accel:11.6, vmax:72.2, credit:'Black Snow (CC BY 4.0), modèle M6 Gran Coupé le plus proche',
+  { id:'m8', name:'BMW M8 Competition', short:'M8 Competition', file:'models/bmw-m6.glb', L:4.87, W:1.91, wheelbase:2.83, gears:8, accel:11.6, vmax:72.2,
+    phys:{mass:1885,powerKw:460,drive:'awd',fw:0.53,cg:0.47,mu:1.09,muBrake:1.07,launch:10.6,cdA:0.63,lock:0.55,vch:26,tau:0.15,rollG:0.0042,pitchG:0.0035,rollO:7.1,wheel:[0.75,0.352,1.547,-1.404,0.330]}, credit:'Black Snow (CC BY 4.0), modèle M6 Gran Coupé le plus proche',
     cat:'Coupé · F92', tag:'Le grand coupé M', bg:'assets/ui/slide-m4-nuit.jpg',
     power:'625 ch', torque:'750 Nm', accelTxt:'3,2 s', top:'250 km/h', engine:'V8 4,4 L biturbo',
     gearbox:'Automatique M 8 rapports', drive:'Transmission intégrale M xDrive', weight:'≈ 1 885 kg', seats:'4 places',
     bars:{Vitesse:95,Accélération:97,'Tenue de route':90} },
-  { id:'x5m', name:'BMW X5 M Competition', short:'X5 M', file:'models/bmw-x5.glb', L:4.94, W:2.01, wheelbase:2.98, gears:8, accel:11.0, vmax:69.4, credit:'David_Holiday (CC BY 4.0)',
+  { id:'x5m', name:'BMW X5 M Competition', short:'X5 M', file:'models/bmw-x5.glb', L:4.94, W:2.01, wheelbase:2.98, gears:8, accel:11.0, vmax:69.4,
+    phys:{mass:2475,powerKw:460,drive:'awd',fw:0.54,cg:0.62,mu:1.02,muBrake:1.00,launch:9.1,cdA:0.85,lock:0.54,vch:22,tau:0.19,rollG:0.0062,pitchG:0.0048,rollO:5.9,wheel:[0.86,0.394,1.572,-1.394,0.375]}, credit:'David_Holiday (CC BY 4.0)',
     cat:'SUV · F95 (2023)', tag:'Le SUV M, le V8 qui pousse fort', bg:'assets/ui/slide-x5-port.jpg',
     power:'625 ch', torque:'750 Nm', accelTxt:'3,9 s', top:'250 km/h', engine:'V8 4,4 L biturbo',
     gearbox:'Automatique M 8 rapports', drive:'Transmission intégrale M xDrive', weight:'≈ 2 475 kg', seats:'5 places',
     bars:{Vitesse:90,Accélération:94,'Tenue de route':84} },
-  { id:'x6m', name:'BMW X6 M Competition', short:'X6 M', file:'models/bmw-x6m-competition.glb', L:4.96, W:2.02, wheelbase:2.98, gears:8, accel:11.0, vmax:69.4, credit:'vecarz (CC BY 4.0)',
+  { id:'x6m', name:'BMW X6 M Competition', short:'X6 M', file:'models/bmw-x6m-competition.glb', L:4.96, W:2.02, wheelbase:2.98, gears:8, accel:11.0, vmax:69.4,
+    phys:{mass:2450,powerKw:460,drive:'awd',fw:0.54,cg:0.61,mu:1.03,muBrake:1.01,launch:9.1,cdA:0.84,lock:0.54,vch:22,tau:0.185,rollG:0.0060,pitchG:0.0047,rollO:6.0,wheel:[0.845,0.389,1.584,-1.384,0.350]}, credit:'vecarz (CC BY 4.0)',
     cat:'SUV coupé · F96 (2023)', tag:'Le SUV coupé M', bg:'assets/ui/slide-x5-port.jpg',
     power:'625 ch', torque:'750 Nm', accelTxt:'3,9 s', top:'250 km/h', engine:'V8 4,4 L biturbo',
     gearbox:'Automatique M 8 rapports', drive:'Transmission intégrale M xDrive', weight:'≈ 2 450 kg', seats:'5 places',
     bars:{Vitesse:90,Accélération:94,'Tenue de route':85} },
-  { id:'xm', name:'BMW XM Label', short:'XM Label', file:'models/bmw-x7.glb', L:5.11, W:2.01, wheelbase:3.11, gears:8, accel:11.2, vmax:69.4, credit:'Nazh Design (CC BY 4.0), modèle X7 le plus proche',
+  { id:'xm', name:'BMW XM Label', short:'XM Label', file:'models/bmw-x7.glb', L:5.11, W:2.01, wheelbase:3.11, gears:8, accel:11.2, vmax:69.4,
+    phys:{mass:2785,powerKw:550,drive:'awd',fw:0.55,cg:0.66,mu:0.99,muBrake:0.98,launch:9.2,cdA:0.88,lock:0.52,vch:20,tau:0.22,rollG:0.0070,pitchG:0.0054,rollO:5.5,wheel:[0.84,0.400,1.670,-1.400,0.390]}, credit:'Nazh Design (CC BY 4.0), modèle X7 le plus proche',
     cat:'SUV hybride · G09', tag:'Le SUV M hybride extrême', bg:'assets/ui/slide-x5-port.jpg',
     power:'748 ch', torque:'1 000 Nm', accelTxt:'3,8 s', top:'250 km/h', engine:'V8 4,4 L hybride rechargeable',
     gearbox:'Automatique M 8 rapports', drive:'Transmission intégrale M xDrive', weight:'≈ 2 785 kg', seats:'5 places',
     bars:{Vitesse:91,Accélération:95,'Tenue de route':82} },
-  { id:'i4', name:'BMW i4 M50', short:'i4 M50', file:'models/bmw-i8.glb', L:4.78, W:1.85, wheelbase:2.86, gears:1, electric:true, accel:10.6, vmax:62.5, credit:'vecarz (CC BY 4.0), modèle i8 le plus proche',
+  { id:'i4', name:'BMW i4 M50', short:'i4 M50', file:'models/bmw-i8.glb', L:4.78, W:1.85, wheelbase:2.86, gears:1, electric:true, accel:10.6, vmax:62.5,
+    phys:{mass:2215,powerKw:400,drive:'ev',fw:0.50,cg:0.48,mu:1.05,muBrake:1.03,launch:8.4,cdA:0.58,lock:0.55,vch:25,tau:0.16,rollG:0.0044,pitchG:0.0036,rollO:6.9,regen:1.45,wheel:[0.84,0.384,1.411,-1.444,0.360]}, credit:'vecarz (CC BY 4.0), modèle i8 le plus proche',
     cat:'Gran Coupé électrique', tag:'Électrique, couple immédiat', bg:'assets/ui/slide-m3-cote.jpg',
     power:'544 ch', torque:'795 Nm', accelTxt:'3,9 s', top:'225 km/h', engine:'100 % électrique',
     gearbox:'1 rapport', drive:'Transmission intégrale électrique', weight:'≈ 2 215 kg', seats:'5 places',
     bars:{Vitesse:84,Accélération:94,'Tenue de route':87} },
-  { id:'ix', name:'BMW iX M60', short:'iX M60', file:'models/bmw-x3.glb', L:4.96, W:1.97, wheelbase:3.00, gears:1, electric:true, accel:10.8, vmax:69.4, credit:'tonielpro520 (CC BY 4.0), modèle X3 le plus proche',
+  { id:'ix', name:'BMW iX M60', short:'iX M60', file:'models/bmw-x3.glb', L:4.96, W:1.97, wheelbase:3.00, gears:1, electric:true, accel:10.8, vmax:69.4,
+    phys:{mass:2659,powerKw:455,drive:'ev',fw:0.51,cg:0.60,mu:1.00,muBrake:0.99,launch:8.8,cdA:0.78,lock:0.53,vch:21,tau:0.20,rollG:0.0064,pitchG:0.0050,rollO:6.0,regen:1.70,wheel:[0.83,0.421,1.570,-1.441,0.400]}, credit:'tonielpro520 (CC BY 4.0), modèle X3 le plus proche',
     cat:'SUV électrique', tag:'Le SUV électrique M', bg:'assets/ui/slide-x5-port.jpg',
     power:'619 ch', torque:'1 100 Nm', accelTxt:'3,8 s', top:'250 km/h', engine:'100 % électrique',
     gearbox:'1 rapport', drive:'Transmission intégrale électrique', weight:'≈ 2 659 kg', seats:'5 places',
@@ -97,11 +108,11 @@ document.getElementById('loading')?.remove();
   const ov = document.getElementById('pmd-load');
   if (ov) {
     const tips = ['Astuce : touche M ou appuie sur la minimap pour la grande carte.',
-      'Astuce : touche F pour sortir de ta BMW et te promener dans Palerme.',
+      'Astuce : touche F pour sortir de ta BMW et te promener dans Port Marina.',
       'Astuce : touche C ou le bouton Vue pour changer de caméra.',
       'Astuce : touche L pour tes phares, K pour le klaxon.',
       'Astuce : Shift pour le turbo, Espace pour le frein à main et la fumée.',
-      'Palerme entière, reconstruite depuis OpenStreetMap.',
+      'Port Marina entière, reconstruite depuis OpenStreetMap.',
       'On précharge la ville autour de toi, pour rouler sans saccades.'];
     const tipEl = ov.querySelector('.pl-tip span') || ov.querySelector('.pl-tip'), barEl = ov.querySelector('.pl-bar i'), pctEl = ov.querySelector('.pl-pct');
     let idx = 0;
@@ -479,7 +490,7 @@ document.body.append(root);
 
 const hud = document.createElement('div'); hud.id = 'pmd-hud';
 hud.innerHTML = `<div class="carname"><span class="roundel"></span><span id="pmd-hud-car"></span></div>
-<div class="objectif"><b>Objectif</b>Conduis dans Palerme et profite de la route !</div>
+<div class="objectif"><b>Objectif</b>Conduis dans Port Marina et profite de la route !</div>
 <div class="speedbox"><div class="speednum" id="pmd-speed">0</div><div class="speedunit">KM/H</div>
 <div class="speedbar"><i id="pmd-speedbar"></i></div><div id="pmd-cruise-hud" hidden>◉ Régulateur <b id="pmd-cruise-val">50</b> km/h</div></div>
 <button class="pausebtn" id="pmd-pausebtn" aria-label="Pause">❚❚</button>`;
@@ -614,7 +625,11 @@ async function preview() {
     const model = (await loadCar(CARS.find(c => c.id === want))).clone(true);
     // En jeu, les roues fusionnées (M4) sont séparées en pivots et l'original
     // est masqué : dans l'aperçu on le réaffiche, sinon pas de roues à l'écran.
-    model.traverse(o => { if (o.userData?.pmdWheelOriginal) o.visible = true; });
+    model.traverse(o => {
+      if (o.userData?.pmdWheelOriginal) o.visible = true;
+      // roues découpées en jeu : l'aperçu montre la géométrie d'origine
+      if (o.userData?.pmdOrigGeo) { o.geometry = o.userData.pmdOrigGeo; o.visible = true; }
+    });
     if (want !== selected) return preview();
     if (previewModel) turntable.remove(previewModel);
     previewModel = model; model.position.y = 0.02; turntable.add(model);
@@ -655,7 +670,7 @@ const click = sel => { const el = document.querySelector(sel); if (el) { el.clic
 // ----- chargement au clic Jouer : les images pendant que ça charge -----
 const LOAD_SLIDES = [
   ['assets/ui/slide-m4-nuit.jpg', 'Port Marina Drive'],
-  ['assets/ui/slide-x5-port.jpg', 'Palerme, le port et la mer'],
+  ['assets/ui/slide-x5-port.jpg', 'Port Marina, le port et la mer'],
   ['assets/ui/slide-m3-cote.jpg', 'Ta BMW, tes règles'],
   ['assets/ui/slide-carte.jpg', 'Grande carte : touche M ou minimap'],
   ['assets/ui/slide-conduite.jpg', 'Boîte manuelle : touche N, palettes E et B'],
@@ -757,7 +772,7 @@ async function startGame() {
       : Math.min(0.97, 0.15 + 0.82 * (1 - pending / pendingMax));
     setLoadProgress(frac, uiState() === 'play'
       ? 'Préparation de la ville… ' + Math.round(frac * 100) + ' %'
-      : 'Chargement de Palerme… ' + Math.round(frac * 100) + ' %');
+      : 'Chargement de Port Marina… ' + Math.round(frac * 100) + ' %');
     // arrivée nickel : en jeu, BMW posée, ville autour construite
     // (ou délai max dépassé : on ne bloque jamais le joueur dehors)
     const carReady = attachedCar === selected && !!bmwGroup?.parent;
@@ -833,7 +848,19 @@ window.__PMD_BMW = true;
 // reste. Retrait complet possible en un commit : restaurer les sauvegardes
 // backup-avant-collisions-2027-01-02/ et backup-avant-vibrations-2027-01-02/.
 window.__PMD_BUILDING_COLLISIONS = true;
-const DIMS = Object.fromEntries(CARS.map(c => [c.id, { length: c.L, width: c.W, wheelbase: c.wheelbase, gears: c.gears, accel: c.accel, vmax: c.vmax, electric: !!c.electric }]));
+const DIMS = Object.fromEntries(CARS.map(c => {
+  const ph = c.phys, w = ph.wheel; // centres de roue MESURES sur le GLB
+  return [c.id, { length: c.L, width: c.W, wheelbase: w[2] - w[3],
+    gears: c.gears, accel: c.accel, vmax: c.vmax, electric: !!c.electric,
+    mass: ph.mass, powerKw: ph.powerKw, drive: ph.drive,
+    frontWeight: ph.fw, cgHeight: ph.cg, mu: ph.mu, muBrake: ph.muBrake,
+    launchAccel: ph.launch, cdA: ph.cdA, steerLock: ph.lock,
+    understeerV: ph.vch, yawTau: ph.tau, rollGain: ph.rollG,
+    pitchGain: ph.pitchG, rollOmega: ph.rollO, pitchOmega: ph.rollO + 0.6,
+    regen: ph.regen || 1.45, track: w[0] * 2, wheelRadius: w[4],
+    wheelCenter: w,
+    wheelOffsets: [[w[2], -w[0]], [w[2], w[0]], [w[3], -w[0]], [w[3], w[0]]] }];
+}));
 function applyDim() { window.__PMD_BMW_DIM = DIMS[selected] || DIMS.m4c; }
 applyDim();
 root.querySelectorAll('[data-car]').forEach(b => b.addEventListener('click', applyDim));
@@ -1247,11 +1274,11 @@ function splitMergedWheels(mesh, rig) {
     v.set(0, 0, 0);
     for (let j = 0; j < 3; j++) v.add(new THREE.Vector3().fromBufferAttribute(pos, i + j));
     v.multiplyScalar(1 / 3).applyMatrix4(m);
-    const idx = (v.z > 0 ? 0 : 2) + (v.x > 0 ? 1 : 0); // FL FR RL RR, avant = +Z
-    // pneu = couronne extérieure autour du centre de roue, jante = intérieur
-    const cz = (idx < 2 ? 1 : -1) * dimW.wheelbase / 2;
-    const r = Math.hypot(v.y - 0.36, v.z - cz);
-    (r > 0.255 ? tireGroups : groups)[idx].push(i);
+    const idx = (v.z > 0 ? 0 : 2) + (v.x > 0 ? 0 : 1); // FL FR RL RR, avant +Z, gauche +X
+    // pneu = couronne extérieure autour du centre MESURÉ, jante = intérieur
+    const wc = dimW.wheelCenter, cz = idx < 2 ? wc[2] : wc[3];
+    const r = Math.hypot(v.y - wc[1], v.z - cz);
+    (r > wc[4] * 0.72 ? tireGroups : groups)[idx].push(i);
   }
   const tireMat = new THREE.MeshStandardMaterial({ color: 0x1a1c1f, roughness: 0.94, metalness: 0 });
   const out = [];
@@ -1289,134 +1316,165 @@ function setupWheels() {
   wheelModel = bmwGroup; wheelPivots = [];
   rig.root.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(rig.root.matrixWorld).invert();
-  const candidates = [];
+  const dim = DIMS[selected] || DIMS.m4c;
+  const wc = dim.wheelCenter; // [|x|, y, zAvant, zArrière, rayon] mesurés
+  // Coins FL FR RL RR (physique) ; repère rig : avant +Z, GAUCHE +X.
+  // Avant ce correctif gauche/droite étaient échangés (Ackermann inversé)
+  // et le pivot était au centre théorique, jusqu'à 21 cm du centre réel :
+  // la roue orbitait autour du pivot en roulant (« pneus bizarres »).
+  const cornerOf = c => (c.z > 0 ? 0 : 2) + (c.x > 0 ? 0 : 1);
+  const centerOf = corner => ({
+    x: (corner % 2 === 0 ? 1 : -1) * wc[0], y: wc[1],
+    z: corner < 2 ? wc[2] : wc[3], r: wc[4], corner,
+  });
+  const candidates = [], spanning = [];
   bmwGroup.traverse(o => {
-    // Les roues d'origine masquées (déjà extraites en pivots lors d'une
-    // sélection précédente) restent candidates : sinon, après un changement
-    // de voiture puis retour, la voiture n'a plus de roues du tout.
     if (!o.isMesh || (!o.visible && !o.userData?.pmdWheelOriginal)) return;
     if (o.userData?.pmdWheelPart) return;
-    o.geometry.computeBoundingBox();
-    const b = o.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+    // géométrie déjà découpée lors d'une sélection précédente :
+    // détecter sur l'originale, sinon le mesh roues fusionné devient
+    // invisible pour la détection au retour sur cette voiture
+    const detGeo = o.userData?.pmdOrigGeo || o.geometry;
+    detGeo.computeBoundingBox();
+    const b = detGeo.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
     const sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
-    const named = /wheel|tire|tyre|rim|roda|pneu|freio/i.test(o.name) || /wheel|tire|tyre|rim|roda|pneu/i.test(o.parent?.name || '')
-      || /wheel|tire|tyre|rim|roda|pneu/i.test(o.material?.name || '');
+    const label = ((o.name || '') + ' ' + (o.parent?.name || '') + ' ' + (o.material?.name || '')).toLowerCase();
+    const named = /wheel|tire|tyre|rim|roda|pneu|freio/.test(label);
+    // mesh roues fusionné (4 pneus, 2 jantes…) : découpé par cylindre
+    // centré sur le centre mesuré, jamais cloné entier dans un coin.
+    if (/tire|tyre|rim|roda|pneu|freio|rotor/.test(label)
+        && !/steer|caliper/.test(label)
+        && sz.y < 0.92 && c.y < 0.82 && Math.max(sz.x, sz.z) > 1.2) {
+      spanning.push(o); return;
+    }
     const disc = sz.z > 0.32 && sz.z < 1.1 && sz.y > 0.32 && sz.y < 1.1
       && Math.abs(sz.z - sz.y) < 0.28 * Math.max(sz.z, sz.y)
       && sz.x < 0.55 && c.y < 0.8 && c.y > 0.1 && Math.abs(c.x) > 0.42 && Math.abs(c.z) > 0.75;
-    if ((named && sz.y < 1.0 && c.y < 0.65 && Math.abs(c.x) > 0.3) || disc)
+    // passage de roue / étrier : fixes, ils ne doivent pas tourner
+    // avec la roue (M3 : tub_FL_outer orbitait autour du pivot)
+    if (/tub|arch|liner|caliper/.test(label)) return;
+    if (((named && sz.y < 1.0 && c.y < 0.65 && Math.abs(c.x) > 0.3) || disc)
+        && Math.max(sz.x, sz.z) <= 1.2)
       candidates.push({ mesh: o, c, sz, named });
   });
-  // mesh fusionné des 4 roues (M4) : un seul candidat très large/long
-  const merged = candidates.filter(k => Math.max(k.sz.x, k.sz.z) > 1.6);
-  let parts = [];
-  if (merged.length) {
-    for (const k of merged) parts.push(...splitMergedWheels(k.mesh, rig));
-    candidates.length = 0;
-  } else {
-    // On clone les roues dans les pivots et on masque les originales dans le
-    // modèle en cache : le modèle reste complet pour l'aperçu et pour un
-    // retour ultérieur sur cette voiture.
-    for (const k of candidates) {
-      const cl = k.mesh.clone();
-      cl.visible = true; cl.userData.pmdWheelPart = true; delete cl.userData.pmdWheelOriginal;
-      // pose monde de l'originale, exprimée dans le repère du rig
-      new THREE.Matrix4().multiplyMatrices(inv, k.mesh.matrixWorld)
-        .decompose(cl.position, cl.quaternion, cl.scale);
-      rig.root.add(cl);
-      k.mesh.visible = false; k.mesh.userData.pmdWheelOriginal = true;
-      parts.push({ mesh: cl, corner: (k.c.z > 0 ? 0 : 2) + (k.c.x > 0 ? 1 : 0), c: k.c });
+
+  const parts = [];
+  const sliceTris = (geo, tris) => {
+    const ng = new THREE.BufferGeometry();
+    for (const name in geo.attributes) {
+      const a = geo.attributes[name];
+      const arr = new a.array.constructor(tris.length * 3 * a.itemSize);
+      tris.forEach((tri, t) => {
+        for (let j = 0; j < 3; j++) for (let c = 0; c < a.itemSize; c++)
+          arr[(t * 3 + j) * a.itemSize + c] = a.array[(tri + j) * a.itemSize + c];
+      });
+      ng.setAttribute(name, new THREE.BufferAttribute(arr, a.itemSize, a.normalized));
     }
+    return ng;
+  };
+  // Découpe les triangles EXISTANTS dans le cylindre de la roue (centre
+  // mesuré, rayon mesuré) : rien n'est ajouté, l'original garde le reste.
+  // La géométrie d'origine est restaurée avant re-découpe, sinon après
+  // un changement de voiture puis retour les roues découpées avaient
+  // disparu du modèle en cache (plus de roues du tout).
+  const extract = (sources, cornersWanted, minTris, maxFrac = 0.45) => {
+    const centers = cornersWanted.map(centerOf);
+    for (const o of sources) {
+      if (o.userData?.pmdOrigGeo) o.geometry = o.userData.pmdOrigGeo;
+      const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry;
+      if (!o.userData.pmdOrigGeo) o.userData.pmdOrigGeo = geo;
+      const pos = geo.attributes.position;
+      if (!pos || pos.count < 90) continue;
+      const m = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+      const v = new THREE.Vector3(), tmp = new THREE.Vector3();
+      const buckets = new Map(), keep = [];
+      for (let i = 0; i < pos.count; i += 3) {
+        v.set(0, 0, 0);
+        for (let j = 0; j < 3; j++) v.add(tmp.fromBufferAttribute(pos, i + j));
+        v.multiplyScalar(1 / 3).applyMatrix4(m);
+        let hit = null;
+        for (const c of centers) {
+          const dy = v.y - c.y, dz = v.z - c.z, rr = c.r + 0.015;
+          if (dy * dy + dz * dz < rr * rr && v.y < c.y + c.r + 0.03 &&
+              Math.abs(v.x - c.x) < 0.22) { hit = c.corner; break; }
+        }
+        if (hit === null) keep.push(i);
+        else { if (!buckets.has(hit)) buckets.set(hit, []); buckets.get(hit).push(i); }
+      }
+      let extracted = 0;
+      for (const tris of buckets.values()) if (tris.length >= minTris) extracted += tris.length;
+      if (!extracted || extracted > (pos.count / 3) * maxFrac) continue;
+      const keptTris = [...keep];
+      for (const [corner, tris] of buckets) {
+        if (tris.length < minTris) { keptTris.push(...tris); continue; }
+        const nm = new THREE.Mesh(sliceTris(geo, tris), o.material);
+        nm.castShadow = true; nm.userData.pmdWheelPart = true;
+        o.parent.add(nm);
+        nm.position.copy(o.position); nm.quaternion.copy(o.quaternion); nm.scale.copy(o.scale);
+        rig.root.updateMatrixWorld(true);
+        const inv2 = new THREE.Matrix4().copy(rig.root.matrixWorld).invert();
+        nm.updateWorldMatrix(true, false);
+        new THREE.Matrix4().multiplyMatrices(inv2, nm.matrixWorld)
+          .decompose(nm.position, nm.quaternion, nm.scale);
+        rig.root.add(nm);
+        parts.push({ mesh: nm, corner, extracted: true,
+          tire: tris.length >= 400 && /tire|tyre|pneu/.test((o.material?.name || '').toLowerCase()) });
+      }
+      o.geometry = sliceTris(geo, keptTris);
+    }
+  };
+
+  // 1) roues fusionnées : extraction pneus/jantes sur les 4 coins
+  if (spanning.length) extract(spanning, [0, 1, 2, 3], 40, 1.01);
+  const extractedCorners = new Set(parts.filter(p => p.tire).map(p => p.corner));
+
+  // 2) pièces séparées clonées dans les pivots, originales masquées
+  //    (modèle en cache complet pour l'aperçu et un retour ultérieur).
+  //    Un pneu déjà extrait ne doit pas être doublé par son clone.
+  for (const k of candidates) {
+    const corner = cornerOf(k.c);
+    const tireSized = k.sz.y > 0.6 && /tire|tyre|pneu/.test(
+      ((k.mesh.name || '') + ' ' + (k.mesh.material?.name || '')).toLowerCase());
+    if (tireSized && extractedCorners.has(corner)) {
+      k.mesh.visible = false; k.mesh.userData.pmdWheelOriginal = true; continue;
+    }
+    const cl = k.mesh.clone();
+    cl.visible = true; cl.userData.pmdWheelPart = true; delete cl.userData.pmdWheelOriginal;
+    new THREE.Matrix4().multiplyMatrices(inv, k.mesh.matrixWorld)
+      .decompose(cl.position, cl.quaternion, cl.scale);
+    rig.root.add(cl);
+    k.mesh.visible = false; k.mesh.userData.pmdWheelOriginal = true;
+    parts.push({ mesh: cl, corner, c: k.c });
   }
 
-  // Coins sans pivot (roues fusionnées à la carrosserie : X6 M, XM, iX…) :
-  // on découpe les triangles EXISTANTS dans le cylindre de la roue, comme
-  // l'ancien jeu, sans rien ajouter. L'original garde le reste.
+  // 3) coins encore sans roue (roues fusionnées à la carrosserie, XM…) :
+  //    découpe dans tous les meshes visibles, cylindre mesuré.
   {
     const have = new Set(parts.map(p => p.corner));
     const missing = [0, 1, 2, 3].filter(c => !have.has(c));
     if (missing.length) {
-      const dim0 = DIMS[selected] || DIMS.m4c;
-      const centers = missing.map(corner => ({
-        corner,
-        x: (corner % 2 === 1 ? 1 : -1) * (dim0.width / 2 - 0.14),
-        y: 0.36,
-        z: (corner < 2 ? 1 : -1) * dim0.wheelbase / 2,
-      }));
-      const sliceTris = (geo, tris) => {
-        const ng = new THREE.BufferGeometry();
-        for (const name in geo.attributes) {
-          const a = geo.attributes[name];
-          const arr = new a.array.constructor(tris.length * 3 * a.itemSize);
-          tris.forEach((tri, t) => {
-            for (let j = 0; j < 3; j++) for (let c = 0; c < a.itemSize; c++)
-              arr[(t * 3 + j) * a.itemSize + c] = a.array[(tri + j) * a.itemSize + c];
-          });
-          ng.setAttribute(name, new THREE.BufferAttribute(arr, a.itemSize, a.normalized));
-        }
-        return ng;
-      };
       const sources = [];
       bmwGroup.traverse(o => {
-        if (o.isMesh && o.visible && !o.userData?.pmdWheelPart && !Array.isArray(o.material)) sources.push(o);
+        if (o.isMesh && o.visible && !o.userData?.pmdWheelPart
+            && !Array.isArray(o.material) && !spanning.includes(o)) sources.push(o);
       });
-      for (const o of sources) {
-        const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry;
-        const pos = geo.attributes.position;
-        if (!pos || pos.count < 90) continue;
-        const m = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
-        const v = new THREE.Vector3();
-        const buckets = new Map(), keep = [];
-        for (let i = 0; i < pos.count; i += 3) {
-          v.set(0, 0, 0);
-          for (let j = 0; j < 3; j++) v.add(new THREE.Vector3().fromBufferAttribute(pos, i + j));
-          v.multiplyScalar(1 / 3).applyMatrix4(m);
-          let hit = null;
-          for (const c of centers) {
-            const dy = v.y - c.y, dz = v.z - c.z;
-            if (dy * dy + dz * dz < 0.37 * 0.37 && v.y < 0.74 &&
-                Math.abs(v.x) > dim0.width / 2 - 0.36 && Math.abs(v.x) < dim0.width / 2 + 0.08 &&
-                Math.sign(v.x) === Math.sign(c.x)) { hit = c.corner; break; }
-          }
-          if (hit === null) keep.push(i);
-          else { if (!buckets.has(hit)) buckets.set(hit, []); buckets.get(hit).push(i); }
-        }
-        let extracted = 0;
-        for (const tris of buckets.values()) extracted += tris.length;
-        if (!extracted || extracted > (pos.count / 3) * 0.45) continue;
-        for (const [corner, tris] of buckets) {
-          if (tris.length < 60) continue;
-          const nm = new THREE.Mesh(sliceTris(geo, tris), o.material);
-          nm.castShadow = true; nm.userData.pmdWheelPart = true;
-          o.parent.add(nm);
-          nm.position.copy(o.position); nm.quaternion.copy(o.quaternion); nm.scale.copy(o.scale);
-          // pose monde exprimée dans le rig, comme les roues clonées
-          rig.root.updateMatrixWorld(true);
-          const inv2 = new THREE.Matrix4().copy(rig.root.matrixWorld).invert();
-          nm.updateWorldMatrix(true, false);
-          new THREE.Matrix4().multiplyMatrices(inv2, nm.matrixWorld)
-            .decompose(nm.position, nm.quaternion, nm.scale);
-          rig.root.add(nm);
-          parts.push({ mesh: nm, corner });
-        }
-        if (keep.length && extracted >= 60) o.geometry = sliceTris(geo, keep);
-      }
+      extract(sources, missing, 60);
     }
   }
+
   rig.root.updateMatrixWorld(true);
   const byCorner = [[], [], [], []];
   for (const p of parts) byCorner[p.corner].push(p.mesh);
-  const dim = DIMS[selected] || DIMS.m4c;
   for (let corner = 0; corner < 4; corner++) {
     if (!byCorner[corner].length) continue;
-    const front = corner < 2, right = corner % 2 === 1;
+    const front = corner < 2, c = centerOf(corner);
     const pivot = new THREE.Group();
-    pivot.position.set((right ? 1 : -1) * (dim.width / 2 - 0.10), 0.36, (front ? 1 : -1) * dim.wheelbase / 2);
-    pivot.rotation.order = 'YXZ';
+    pivot.position.set(c.x, c.y, c.z); // centre MESURÉ : rotation sans orbite
+    pivot.rotation.order = 'YXZ'; // braquage Y puis roulement X (axe braqué)
     pivot.userData.pmdKeep = true; // attach() ne doit jamais le masquer
     rig.root.add(pivot);
     for (const mesh of byCorner[corner]) pivot.attach(mesh);
-    wheelPivots.push({ pivot, corner, front });
+    wheelPivots.push({ pivot, corner, front, baseY: c.y, curY: c.y });
   }
   window.__PMD_WHEELS = wheelPivots.length;
   window.__PMD_WHEEL_CORNERS = wheelPivots.map(w => w.corner);
@@ -1449,10 +1507,35 @@ let smokeAcc = 0, lastSmokeT = performance.now();
   // stop dès la pédale (clavier, tactile ou frein à main), même à l'arrêt
   applyBrakeLights(playing && !P.onFoot && ((st?.brakeSmooth || 0) > 0.05 || car.hb), dt);
   updateIndicators(dt);
-  // roues : angles et braquages calculés par sa physique
+  // roues : angles et braquages calculés par sa physique.
+  // Signe braquage : physique + = gauche, rig avant +Z/gauche +X,
+  // rotation.y + tourne le nez de roue vers +X = gauche. Le signe
+  // était inversé : les roues braquaient à droite en tournant à gauche.
   if (st?.wheelAngles) for (const w of wheelPivots) {
-    w.pivot.rotation.y = w.front ? -(st.wheelSteers?.[w.corner] || 0) : 0;
+    w.pivot.rotation.y = w.front ? (st.wheelSteers?.[w.corner] || 0) : 0;
     w.pivot.rotation.x = st.wheelAngles[w.corner] || 0;
+    // suspension par roue : chaque pivot suit SON sol (trottoir pris
+    // par une seule roue visible), borné et lissé
+    const tw = st.tire?.wheels?.[w.corner];
+    const targetY = w.baseY + (tw && st.tire
+      ? Math.max(-0.20, Math.min(0.20, tw.h - st.tire.avgH)) : 0);
+    w.curY += (targetY - w.curY) * (1 - Math.exp(-dt * 14));
+    w.pivot.position.y = w.curY;
+  }
+  // caisse sur ses ressorts : roulis/tangage physique + pente du sol,
+  // les roues (pivots séparés) restent plantées. Avant, la BMW était
+  // sous rig.root sans aucun roulis/tangage visible.
+  if (bmwGroup) {
+    const qBase = smokeLoop._qBase || (smokeLoop._qBase =
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -Math.PI / 2, 0)));
+    if (playing && st && !P.onFoot) {
+      const roll = Math.max(-0.14, Math.min(0.14, (st.bodyRoll || 0) + (st.tireRoll || 0)));
+      const pitch = Math.max(-0.12, Math.min(0.12, (st.bodyPitch || 0) - (st.tirePitch || 0)));
+      const qBody = smokeLoop._qBody || (smokeLoop._qBody = new THREE.Quaternion());
+      const eBody = smokeLoop._eBody || (smokeLoop._eBody = new THREE.Euler(0, 0, 0, 'YXZ'));
+      eBody.set(pitch, 0, roll);
+      bmwGroup.quaternion.copy(qBody.setFromEuler(eBody)).multiply(qBase);
+    } else bmwGroup.quaternion.copy(qBase);
   }
   const drifting = playing && !P.onFoot && st && Math.abs(car.vf) > 6 &&
     ((st.drift || 0) > 0.3 || Math.abs(car.slip || 0) > 0.22 || car.hb);
@@ -1721,9 +1804,10 @@ addEventListener('keydown', e => {
 }, true);
 window.__PMD_CLUSTER = { update: updateCluster, setManual, shiftGear, gearbox };
 
-// ----- vue cockpit BMW (idée 3 choisie le 2027-01-02) -----
-// Habitacle générique BMW (src/pmd-cockpit.js), hauteur d'œil adaptée par
-// modèle : SUV plus haut que coupés/berlines. Rien sur les carrosseries.
+// ----- vue cockpit BMW (idée 3 choisie le 2027-01-02, refaite en vrai 3D
+// le soir même : l'overlay 2D cachait la route) -----
+// Habitacle 3D générique BMW (src/pmd-cockpit.js), hauteur d'œil adaptée
+// par modèle : SUV plus haut que coupés/berlines. Rien sur les carrosseries.
 const SUV_IDS = new Set(['x5m', 'x6m', 'xm', 'ix']);
 setInterval(() => {
   const rig = window.__PMD?.vehicle?.rig;
@@ -1736,6 +1820,7 @@ window.__PMD_COCKPIT = initCockpit({
   isActive: () => playing && !origMapOpen && !window.__PMD?.onFoot &&
     window.__PMD?.vehicle?.camState?.mode === 1,
   carName: () => car().name,
+  carId: () => selected,
   gearLabel: () => {
     const label = window.__PMD?.car?._bmwGearLabel || 'N';
     const shown = label === 'N' ? '1' : label;

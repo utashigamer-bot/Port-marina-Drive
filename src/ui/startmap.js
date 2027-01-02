@@ -23,6 +23,7 @@ import { vp } from '../core/viewport.js';
 import { SUCA_TAGS } from '../progress/suca-tags.js';   // the 800 wall tags (src/progress/suca.js), shown on demand   // the quarter that has its eyes on you, filled (the same as on the minimap)
 import { assetUrl } from '../core/asset-url.js';
 import { PHONE } from '../core/phone.js';   // Port Marina Drive : carte allégée en mémoire sur téléphone (crash iPhone à l'ouverture)
+import { pmdPlace, pmdText } from '../pmd-names.js';   // noms inventés affichés sur la carte (Port Marina) ; les noms d'origine restent les clés internes
 const ASSET = assetUrl('ui/startmap.json');
 const CELL = 1000;                     // metres per road/area cell
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -356,7 +357,7 @@ export function createStartMap({ host, world, D, spots, quarters, getLang, getCa
     if (k < 0.3 && k > 0.012) {
       const size = clamp(14 + k * 24, 14, 18);
       g.save(); g.globalAlpha = k < 0.02 ? (k - 0.012) / 0.008 : 1;
-      for (const q of quarters) { const x = sx(q.x), y = sy(q.z); if (x < -40 || y < -10 || x > W + 40 || y > H + 10) continue; text(q.name.toUpperCase(), x, y, size, 600, '#8a7660'); }
+      for (const q of quarters) { const x = sx(q.x), y = sy(q.z); if (x < -40 || y < -10 || x > W + 40 || y > H + 10) continue; text(pmdPlace(q.name).toUpperCase(), x, y, size, 600, '#8a7660'); }
       g.restore();
     }
     drawTags();
@@ -381,11 +382,11 @@ export function createStartMap({ host, world, D, spots, quarters, getLang, getCa
       const x = sx(p.x), y = sy(p.z); if (x < -40 || y < -50 || x > W + 40 || y > H + 40) continue;
       const on = sel && sel.ref === p.ref;
       if (!on) { g.save(); g.translate(x, y); g.scale(sz, sz); pinShape(g, p, false); g.restore(); }   // the chosen one hops on its own canvas (drawSel)
-      if (k >= 0.12 && p.kind === 'spot') pinLabels.push([p.ref.name.replace(/ \(.*/, ''), x, y + 13, 16]);
+      if (k >= 0.12 && p.kind === 'spot') pinLabels.push([pmdPlace(p.ref.name).replace(/ \(.*/, ''), x, y + 13, 16]);
     }
     const mp = inGame() && pin.get();   // the player's own pin, over the places and the events
     if (mp && !(sel && sel.kind === 'mine')) { const x = sx(mp.x), y = sy(mp.z); if (x > -40 && y > -50 && x < W + 40 && y < H + 40) { g.save(); g.translate(x, y); g.scale(sz, sz); pinShape(g, { kind: 'mine' }, false); g.restore(); } }
-    if (sel && sel.kind !== 'mine') { const x = sx(sel.x), y = sy(sel.z); if (!(k >= 0.12 && sel.kind === 'spot')) pinLabels.push([sel.name.replace(/ \(.*/, ''), x, y + 14, 17]); }
+    if (sel && sel.kind !== 'mine') { const x = sx(sel.x), y = sy(sel.z); if (!(k >= 0.12 && sel.kind === 'spot')) pinLabels.push([pmdPlace(sel.name).replace(/ \(.*/, ''), x, y + 14, 17]); }
   }
   function pinShape(c, p, on) { // a place's pink pin or an event's own icon (src/ui/map-icons.js; a night event gets a dark ring and a moon), its tip at the origin
     if (p.kind === 'mine') { c.shadowColor = 'rgba(20,8,16,.35)'; c.shadowBlur = 4; c.shadowOffsetY = 2; drawIcon(c, 'waypoint', 0, -14, 13); c.shadowColor = 'transparent'; return; }   // the player's own: gold, a flag on it
@@ -422,7 +423,7 @@ export function createStartMap({ host, world, D, spots, quarters, getLang, getCa
   function buildThings() {
     things.length = 0;
     for (const m of (getMarkers && getMarkers()) || []) if (THING.has(m.icon)) things.push({ kind: 'thing', icon: m.icon, x: m.x, z: m.z, name: L[m.icon][li()], sub: '' });
-    for (const t of (getTapes && getTapes()) || []) things.push({ kind: 'thing', icon: 'tape', found: t.found, x: t.x, z: t.z, name: t.found ? t.title : '???', sub: L[t.found ? 'tapeGot' : 'tape'][li()] + ' · ' + (t.found ? t.place : t.quartiere) });
+    for (const t of (getTapes && getTapes()) || []) things.push({ kind: 'thing', icon: 'tape', found: t.found, x: t.x, z: t.z, name: t.found ? t.title : '???', sub: L[t.found ? 'tapeGot' : 'tape'][li()] + ' · ' + pmdPlace(t.found ? t.place : t.quartiere) });
     // Draw shops last so the bag wins exact ties in pickThing, too.
     if (showShops) {
       for (const s of SHOPS) {
@@ -483,7 +484,7 @@ export function createStartMap({ host, world, D, spots, quarters, getLang, getCa
     for (const t of tagList()) { const d = (sx(t.x) - px) ** 2 + (sy(t.z) - py) ** 2; if (d <= bd) { bd = d; best = t; } }
     if (!best) return null;
     const found = tagFound(best), q = quarterAt(best.x, best.z);
-    return { kind: 'thing', icon: best.w ? 'tag8' : 'tagS', tag: best, found, x: best.x, z: best.z, name: best.w ? '800A' : 'SUCA', sub: L[found ? 'tagGot' : 'tagNew'][li()] + (q ? ' · ' + q : '') };
+    return { kind: 'thing', icon: best.w ? 'tag8' : 'tagS', tag: best, found, x: best.x, z: best.z, name: best.w ? '800A' : 'SUCA', sub: L[found ? 'tagGot' : 'tagNew'][li()] + (q ? ' · ' + pmdPlace(q) : '') };
   }
 
   // Other players, everybody online (src/online/online.js asks the relay for the roster while this map is open): the ones we hold at their exact place, the others at their 50 m square. Without a roster answer, only the ones we hold. A cyan ring like the minimap's, the name beside it (canvas text only: the names come from strangers).
@@ -590,8 +591,8 @@ export function createStartMap({ host, world, D, spots, quarters, getLang, getCa
     let len = 0; if (preview) for (let i = 2; i < preview.length; i += 2) len += Math.hypot(preview[i] - preview[i - 2], preview[i + 1] - preview[i - 1]);
     if (preview?.tail) len += Math.hypot(preview.at(-2) - preview.tail.x, preview.at(-1) - preview.tail.z);
     const car = game && getCar(), far = preview ? len : car ? Math.hypot(sel.x - car.x, sel.z - car.z) : 0;
-    popT.textContent = sel.name;
-    popS.textContent = [mine ? L.mine[li()] : sel.sub, far ? fmtKm(far).replace(' ', '\u00a0') : ''].filter(Boolean).join(' · ');
+    popT.textContent = pmdPlace(sel.name);
+    popS.textContent = pmdText([mine ? L.mine[li()] : sel.sub, far ? fmtKm(far).replace(' ', '\u00a0') : ''].filter(Boolean).join(' · '));
     popNav.classList.toggle('browse', sel.kind === 'event' || sel.kind === 'spot' || sel.icon === 'spisa');
     for (const b of popNav.querySelectorAll('[data-step]')) {
       b.setAttribute('aria-label', (+b.dataset.step < 0 ? ['Posto precedente','Previous place'] : ['Posto successivo','Next place'])[li()]);
@@ -771,7 +772,7 @@ export function createStartMap({ host, world, D, spots, quarters, getLang, getCa
     setHint();
     buildThings(); if (!legEl.hidden) fillLegend();
 
-    if (sel && sel.kind === 'mine') { sel = mineItem(); fillPop(); } else if (sel && sel.tag) { sel = { ...sel, sub: L[sel.found ? 'tagGot' : 'tagNew'][li()] + (quarterAt(sel.x, sel.z) ? ' · ' + quarterAt(sel.x, sel.z) : '') }; fillPop(); } else if (sel && sel.kind !== 'thing') { sel = itemOf({ kind: sel.kind, ref: sel.ref, x: sel.x, z: sel.z }); fillPop(); }
+    if (sel && sel.kind === 'mine') { sel = mineItem(); fillPop(); } else if (sel && sel.tag) { sel = { ...sel, sub: L[sel.found ? 'tagGot' : 'tagNew'][li()] + (quarterAt(sel.x, sel.z) ? ' · ' + pmdPlace(quarterAt(sel.x, sel.z)) : '') }; fillPop(); } else if (sel && sel.kind !== 'thing') { sel = itemOf({ kind: sel.kind, ref: sel.ref, x: sel.x, z: sel.z }); fillPop(); }
     mark();
   }
 

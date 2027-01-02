@@ -26,6 +26,7 @@ import { esc } from '../core/esc.js';
 import { garage } from '../garage/garage.js';
 import { PAY_X } from '../progress/economy.js';
 import { areaAt } from '../city/danger.js';
+import { pmdPlace } from '../pmd-names.js';   // quartier affiché en nom inventé (Port Marina)
 import { nearAlbero, QUIET_R } from '../landmarks/albero-falcone.js';
 const ALBERO_KEEP = QUIET_R + 30;   // no offence starts this close to the Albero Falcone (src/landmarks/albero-falcone.js), and one that comes within QUIET_R + 5 of it is called off
 
@@ -482,7 +483,7 @@ export default function setup(X) {
       last = type; made.t = 0; made.after = 0; made.called = true; cur = offered = made; slot.x = made.x; slot.z = made.z;
       const area = areaAt(made.x, made.z);
       return { slot, instant: true, ped: (made.who > 0 && vOf.get(made.who)) || 'teen', col: '#ff3b30', tag: T('Senzu cìvicu', 'Civic duty'), pay: (PAY[type][0] + PAY[type][1] + CLEAN) * PAY_X, note: T('ô màssimu', 'at most'),
-        who: T('Tu, citatinu', 'You, the citizen'), line: T(...REPORT[type][0]), where: area || T('ccà vicinu', 'nearby'),
+        who: T('Tu, citatinu', 'You, the citizen'), line: T(...REPORT[type][0]), where: area ? pmdPlace(area) : T('ccà vicinu', 'nearby'),
         drop: () => { if (offered === made) { offered = null; if (cur === made && !ev) end(made); } } };
     }
     return null;

@@ -34,6 +34,7 @@ import { STATIONS } from '../audio/radio.js';   // the radio's stations, for the
 import { eur } from '../core/money.js';
 import { setupPress, pressBlocker, echo, onPress, inScroller } from './press.js';   // every press shows it was taken (src/ui/press.js)   // one way to write money (src/core/money.js)
 import { assetUrl } from '../core/asset-url.js';
+import { pmdPlace } from '../pmd-names.js';   // noms inventés affichés (Port Marina) ; QUARTIERI/SPOTS gardent leurs noms d'origine en interne
 
 const SETTINGS_KEY = 'palermoDrive.settings.v1';
 
@@ -44,7 +45,7 @@ const S = {
   tapTouch: ['Tocca ppì accuminciari', 'Tap to start'],
   tapKey: ['Premi ppì accuminciari', 'Press to start'],
   drive: ['Guida', 'Drive'],
-  welTitle: ['Benvenutu m’Paliaimmu · cu guida?', 'Welcome to Palermo · who drives?'], welWho: ['Cu guida?', 'Who is driving?'], welNetOn: ['Guidi cu l’avutri ca ghiuòcanu.', 'You drive with the other players in town.'],
+  welTitle: ['Benvenutu a Port Marina · cu guida?', 'Welcome to Port Marina · who drives?'], welWho: ['Cu guida?', 'Who is driving?'], welNetOn: ['Guidi cu l’avutri ca ghiuòcanu.', 'You drive with the other players in town.'],
   welNetOff: ['Guidi sulu: un ti viri nuḍḍu.', 'You drive alone: nobody sees you.'], welCash: ['Pìcciuli', 'Wallet'], welRide: ['U tò mezzu', 'Your ride'],
   welCustom: ['Vernici, cerchi, neon, adesivi', 'Paint, rims, neon, stickers'], welDriver: ['Capiḍḍi, occhiali, vestiti', 'Hair, glasses, clothes'], welDriverT: ['U tò autista', 'Your driver'], welEdit: ['Cancia', 'Customise'],
   welCops: ['Accura ca ci su sbirri: si fai danni t’assicutanu, e si ti fiaimmi cu iḍḍi vicinu paghi a multa.', 'Mind the cops: cause damage and they chase you, stop with them close and you pay a fine.'],
@@ -1309,8 +1310,8 @@ export function setupUI({ getMobile, getArrotini, cloud, game, goals, applySetti
       + bar(S.colRaces[i], mp && mp.races && mp.races.won, mp && mp.races && mp.races.total)
       + bar(S.colFares[i], mp && mp.fares, 0)
       + (tp ? `<div class="pd-colsec"><span>${esc(S.colTapes[i])}</span><b>${tp.found} / ${tp.total}</b></div><div class="pd-coltwo">${tapeList().map(x => x.found
-        ? `<div class="pd-tape on" data-title="${esc(x.title)}"><button class="pd-tapeb" data-nav data-tape="${esc(x.id)}" type="button" aria-label="${esc(S.tapePlay[i] + ': ' + x.title)}">${ICON_PLAY}<span class="pd-tapem"><span class="pd-tapen">${esc(x.title)}</span><span class="pd-tapep">${esc(x.place)}</span></span></button><a class="pd-tapeyt" data-nav href="${esc(x.link)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(S.radioVideo[i])}" title="${esc(S.radioVideo[i])}">${ICON_YT}</a></div>`
-        : `<div class="pd-tape"><span class="pd-tapem"><span class="pd-tapen">???</span><span class="pd-tapep">${esc(x.quartiere)}</span></span></div>`).join('')}</div>` : '')
+        ? `<div class="pd-tape on" data-title="${esc(x.title)}"><button class="pd-tapeb" data-nav data-tape="${esc(x.id)}" type="button" aria-label="${esc(S.tapePlay[i] + ': ' + x.title)}">${ICON_PLAY}<span class="pd-tapem"><span class="pd-tapen">${esc(x.title)}</span><span class="pd-tapep">${esc(pmdPlace(x.place))}</span></span></button><a class="pd-tapeyt" data-nav href="${esc(x.link)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(S.radioVideo[i])}" title="${esc(S.radioVideo[i])}">${ICON_YT}</a></div>`
+        : `<div class="pd-tape"><span class="pd-tapem"><span class="pd-tapen">???</span><span class="pd-tapep">${esc(pmdPlace(x.quartiere))}</span></span></div>`).join('')}</div>` : '')
       + (mp && mp.secrets && mp.secrets.length ? `<div class="pd-colsec"><span>${S.colSecrets[i]}</span><b>${mp.secrets.filter(x => x.on).length} / ${mp.secrets.length}</b></div><div class="pd-coltwo">`   // secrets: a locked card shows only "???" (src/progress/achievements.js)
         + mp.secrets.map(x => `<div class="pd-tape"><span class="pd-tapem"><span class="pd-tapen">${x.on ? '\u2605 ' + esc(x.title[i]) : '???'}</span>${x.on ? `<span class="pd-tapep">${esc(x.note[i])}</span>` : ''}</span></div>`).join('') + '</div>' : '');
     markTape();
@@ -1364,8 +1365,8 @@ export function setupUI({ getMobile, getArrotini, cloud, game, goals, applySetti
       listDone = true;
       const by = new Map(QX.map(q => [q.name, []])); SP.forEach((s, i) => by.get(s.q)?.push([s, i]));
       const order = QX.map((q, i) => [q, i]).sort((a, b) => (a[0].x * a[0].x + a[0].z * a[0].z) - (b[0].x * b[0].x + b[0].z * b[0].z));
-      startBox.innerHTML = order.map(([q, i]) => `<button class="pd-btn sm pd-qh" data-nav data-pt="q:${i}" type="button"><span class="pd-in">${esc(q.name)}</span>${CHEV}</button>`
-        + by.get(q.name).map(([s, j]) => `<button class="pd-btn sm pd-poi" data-nav data-pt="s:${j}" type="button"><span class="pd-in">${esc(s.name)}</span></button>`).join('')).join('');
+      startBox.innerHTML = order.map(([q, i]) => `<button class="pd-btn sm pd-qh" data-nav data-pt="q:${i}" type="button"><span class="pd-in">${esc(pmdPlace(q.name))}</span>${CHEV}</button>`
+        + by.get(q.name).map(([s, j]) => `<button class="pd-btn sm pd-poi" data-nav data-pt="s:${j}" type="button"><span class="pd-in">${esc(pmdPlace(s.name))}</span></button>`).join('')).join('');
     }
     lastFocus.start = startBox.querySelector('[data-pt]');
   }

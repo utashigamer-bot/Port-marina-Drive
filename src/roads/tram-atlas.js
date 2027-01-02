@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { freeCanvas } from '../render/texture-engine.js';
 import { TRAM_PATTERNS } from '../../assets/traffic/tram-lines.js';
+import { pmdStop } from '../pmd-names.js';   // arrêts affichés en noms inventés (Port Marina) ; label() garde le nom d'origine comme clé
 
 const names = [...new Set(TRAM_PATTERNS.flatMap(line => line.stops.map(s => s.n)))];
 export const rect = {
@@ -184,7 +185,7 @@ function paint(g) {
     text(x + 21, y + 14, 102, 12, name.toUpperCase(), '#fff');
   };
   board(336, 196, 'Palermo');
-  names.slice(0, 48).forEach((n, i) => board(i % 4 * 128, 272 + Math.floor(i / 4) * 20, n));
+  names.slice(0, 48).forEach((n, i) => board(i % 4 * 128, 272 + Math.floor(i / 4) * 20, pmdStop(n)));
 }
 
 export function tramTrack() {

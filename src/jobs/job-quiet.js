@@ -15,6 +15,7 @@
 // Nothing is built or drawn while the job is not running (the one beacon is the missions' own destBeacon). The words are Palermitan in the owner's spelling, drafted from his rulings and passed by him on 22 Nov 2026.
 // setup(X): called once by src/jobs/jobs.js.
 import { dangerAt, areaAt } from '../city/danger.js';
+import { pmdPlace } from '../pmd-names.js';   // quartier affiché en nom inventé (Port Marina)
 import { esc } from '../core/esc.js';
 
 const NEAR_R = 900, GRID = 100;                     // metres: how far an area of level 4 or 5 may be for the call, and the step of the search for a place in one
@@ -71,7 +72,7 @@ export default function setup(X) {
     return { slot, instant: true, ped: 'nightboy', col: '#7d8cff', tag: T('Mutu e araciu', 'Quiet job'), pay, who: 'Gaetano',
       line: T('Puaitta sta busta rintra ô quaittiari. Araciu araciu, sienza fari scrusciu: un s’avi a arruspigghiari nuḍḍu.', 'Take this envelope into the quarter. Slowly, no noise: nobody must wake up.'),
       note: T('araciu araciu', 'nice and slow'),
-      where: area || T('quaittiari', 'quarter'),
+      where: area ? pmdPlace(area) : T('quaittiari', 'quarter'),
       drop: () => { job = null; } };
   });
 
@@ -80,7 +81,7 @@ export default function setup(X) {
     if (noise !== e.shownN || left !== e.shownT || d !== e.shownD) {
       e.shownN = noise; e.shownT = left; e.shownD = d;
       hudO.label = T('Mutu e araciu', 'Quiet delivery');
-      hudO.title = e.area || T('Quaittiari', 'Quarter');
+      hudO.title = e.area ? pmdPlace(e.area) : T('Quaittiari', 'Quarter');
       hudO.sub = `${d} m  ·  ${eur(e.pay)}  ·  ${T('scrusciu', 'noise')} ${noise}%`;
       hudO.time = left + ' s';
     }

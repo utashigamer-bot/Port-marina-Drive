@@ -4,6 +4,7 @@
 import { areaAt, covered, dangerAt } from '../city/danger.js';
 import { opponentGuide } from '../sciarra/opponent.js';
 import { townAt } from '../city/districts.js';
+import { pmdPlace, PMD_CITY } from '../pmd-names.js';   // nom inventé affiché (Port Marina)
 
 const CSS = `
   /* one more eye or siren lit (the owner, 22 Nov 2026): the new pip pops and the screen's edge flashes in the row's colour */
@@ -43,7 +44,7 @@ export function createDangerHud(car) {
     const shown = !covered();
     if (shown !== on) { on = shown; hood.classList.toggle('on', shown); }
     if (!shown) return;
-    const n = townAt(car.x, car.z) || areaAt(car.x, car.z) || 'Palermo';
+    const n = pmdPlace(townAt(car.x, car.z) || areaAt(car.x, car.z) || PMD_CITY);
     if (n !== name) area.textContent = name = n;
     const level = car.onFoot && car.sciarraThreat || 0;
     const localLevel = dangerAt(car.x, car.z);

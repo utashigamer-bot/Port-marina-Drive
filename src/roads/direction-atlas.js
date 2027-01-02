@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { freeCanvas } from '../render/texture-engine.js';
 import SIGNS from './expressway-signs.js';
+import { pmdPlace, pmdRef } from '../pmd-names.js';   // destinations affichées en noms inventés (Port Marina) ; les données OSM d'origine restent la clé interne
 
 const W = 288, H = 144, COLS = 4, PAD = 5;
 const key = p => [p.n || 0, p.t.join(';'), p.r.join(';')].join('|');
@@ -17,7 +18,7 @@ function badge(g, ref, x, y, w, h) {
     g.lineTo(36, 0); g.lineTo(29, 15); g.lineTo(-29, 15); g.closePath();
   } else g.roundRect(-36, -15, 72, 30, 4);
   g.fill(); g.lineWidth = 2; g.stroke();
-  g.fillStyle = '#fff'; g.font = 'bold 25px Arial, sans-serif'; g.fillText(ref, 0, 1, motorway ? 52 : 64);
+  g.fillStyle = '#fff'; g.font = 'bold 25px Arial, sans-serif'; g.fillText(pmdRef(ref), 0, 1, motorway ? 52 : 64);
   g.restore();
 }
 
@@ -49,7 +50,7 @@ function face(g, p, w, h) {
   const fs = Math.min(p.n ? 58 : 44, step * .85);
   g.font = 'bold ' + fs + 'px Arial, sans-serif';
   p.t.forEach((t, i) => {
-    const text = t.toUpperCase();
+    const text = pmdPlace(t).toUpperCase();
     // Condensed road lettering, while preserving the x-height of long names.
     const width = Math.min(limit - 14, g.measureText(text).width * (p.n ? .8 : .76));
     g.fillText(text, (limit + 14) / 2, 12 + (i + .54) * step, width);

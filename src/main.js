@@ -106,6 +106,7 @@ import { createFrameProbe } from './services/frame-probe.js';
 import { createPlayLog } from './services/playlog.js'; // anonymous play and performance counts to our own service, off until src/services/playlog-url.js has an address (src/services/playlog.js)
 import { townAt } from './city/districts.js';   // (?rec names the district a stutter happened in)
 import { areaAt } from './city/danger.js';
+import { pmdPlace, PMD_CITY } from './pmd-names.js';   // noms inventés affichés (Port Marina) : rue et lieu du HUD, sans toucher aux données internes
 import { createLeanEngine, cutoutsLast } from './render/engine-lean.js'; // street-canyon culling, cached shadow map (docs/PERF-ENGINE.md); ?engine=off for comparing
 import { setTreeFocus } from './props/tree-detail.js';   // trees right at the lens or between the camera and the lapa fade (the owner, 8 Dec 2026)
 import { trimLists } from './core/flat-grid.js';
@@ -1165,15 +1166,7 @@ const followRoute = []; // the way to the player we follow (src/online/online.js
 const pinRoute = []; // the way to the player's own pin (src/guide/map-pin.js), gold on the minimap and the big map
 const minimap = createMinimap({ canvas: document.getElementById('mini'), car, world, DRIVABLE, mapMarkers, mapRoute, followRoute, pinRoute,
   getPlaces: () => game.mapPlaces?.(car.x, car.z) });
-let groundGuide = null;   // marks on the road along the route to the next objective (src/guide/ground-guide.js): a mission's way (pink) or a player we follow (blue)
-{ const q = new URLSearchParams(location.search), gg = q.get('gg'), to = (q.get('ggto') || '').split(',').map(Number);   // ?gg=0: no marks; ?ggto=x,z: a test route from the car to there
-  if (gg !== '0') Promise.all([import('./guide/ground-guide.js'), import('./guide/route-guide.js')]).then(([m, rg]) => {
-    const testRoute = [], tg = rg.createGuide({ car, mapRoute: testRoute, graph: () => traffic.graph });
-    let asked = !(to.length === 2 && to.every(Number.isFinite));
-    groundGuide = m.createGroundGuide({ scene, car, groundY, heightAt: (x, z) => groundY(x, z) + (raisedMask(x, z) ? CURB : 0), routes: [[testRoute, '#ff8ac0'], [mapRoute, '#ff8ac0'], [followRoute, '#5fe3ff'], [pinRoute, '#ffd35a']] });
-    const upd = groundGuide.update; groundGuide.update = dt => { if (!asked && game.state === 'play') { asked = true; tg.to(to[0], to[1]); } if (testRoute.length) tg.update(dt); upd(dt); };
-    if (window.game) { window.game.gg = groundGuide; window.game.ggTo = (x, z) => { asked = true; tg.to(x, z); }; window.game.ggPath = pts => { asked = true; tg.path(pts, { fixed: true }); }; }
-  }); }
+let groundGuide = null;   // chevrons GPS au sol supprimés (Léo-Paul, 2027-01-02) : plus aucun marqueur au sol, ni doré ni rose ni bleu. La route reste sur la minimap et la grande carte, et le panneau de direction (src/guide/turn-sign.js) reste affiché. src/guide/ground-guide.js n'est plus instancié.
 
 // ---------- HUD ----------
 const elStreet = document.getElementById('street'), elLand = document.getElementById('landmark'), elSpeed = document.getElementById('speed');
@@ -1206,10 +1199,10 @@ function updateHud(dt) {
   // a street that is gone for a moment (a junction, a gap in the data) keeps its name for a second, so the card does not jump on and off the row
   const found = best && bd < 8 ? best : '';
   hudGone = found ? 0 : hudGone + 1;
-  { const t = found || (hudGone < 4 ? hudStreet : ''); if (t !== hudStreet) { hudStreet = t; elStreet.textContent = t; } }
+  { const t = found || (hudGone < 4 ? hudStreet : ''); if (t !== hudStreet) { hudStreet = t; elStreet.textContent = pmdPlace(t); } }
   let lm = null, ld = Infinity;
   for (const l of D.labels) { const d = Math.hypot(l.x - car.x, l.z - car.z) / l.r; if (d < 1 && d < ld) { ld = d; lm = l.n; } }
-  { const t = lm || ''; if (t !== hudLand) { hudLand = t; elLand.textContent = t; } }
+  { const t = lm || ''; if (t !== hudLand) { hudLand = t; elLand.textContent = pmdPlace(t); } }
 }
 
 // ---------- loop ----------
@@ -1494,7 +1487,7 @@ if (params.get('warm') !== 'off') {
 if (params.has('bench')) import('./diag/bench.js').then(m => m.runBench({ game, renderer, scene, camera, vehicle, world, lean, cutoutsLast, canvasStats, roadVerts, CHUNKS0: SHADE && CHUNKS0, sys: { traffic, pedestrians, world, dayNight, clouds, weather, minimap, sea, cityAudio, missions, roadwear, markets, shouts, net, drunk, suca, stadium, carretto, coords, playlog, horn, vehicle, props: propsApi } }));
 // ?rec: the stutter recorder (src/diag/rec.js, docs/PERF.md). Also a file of its own that only this link fetches. `rec` stays null without the parameter: the loop below then does what it always did.
 let rec = null;
-if (params.has('rec')) import('./diag/rec.js').then(m => { rec = m.startRec({ game, renderer, camera, vehicle, world, perf, T, district: (x, z) => townAt(x, z) || areaAt(x, z) || 'Palermo', sys: { traffic, pedestrians, world, dayNight, clouds, minimap, sea, cityAudio, missions, roadwear, markets, shouts, net, drunk, suca, stadium, carretto, coords, playlog, horn, vehicle, props: propsApi } }); });
+if (params.has('rec')) import('./diag/rec.js').then(m => { rec = m.startRec({ game, renderer, camera, vehicle, world, perf, T, district: (x, z) => pmdPlace(townAt(x, z) || areaAt(x, z) || PMD_CITY), sys: { traffic, pedestrians, world, dayNight, clouds, minimap, sea, cityAudio, missions, roadwear, markets, shouts, net, drunk, suca, stadium, carretto, coords, playlog, horn, vehicle, props: propsApi } }); });
 // The loading screen stays up until everything the first view can see is built (world.visiblePending() is 0 for two frames), so the title
 // never shows tiles popping in; the rest of the ring keeps building behind it. The flyover clock holds at 0 meanwhile (a moving camera
 // would bring new tiles into view), and world.hurry lets the streamer use most of each frame while the screen is covered. The wait is
