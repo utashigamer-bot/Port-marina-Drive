@@ -513,11 +513,27 @@ body.pmd-origmap .pd-hubtabs,body.pmd-origmap .pd-hubcash,body.pmd-origmap .pd-b
 body.pmd-origmap .pd-fsbtn{display:none !important}
 /* aucune autre page de l'ancien jeu ne peut s'afficher par-dessus la carte */
 body.pmd-origmap #pd-ui .pd-screen:not(.pd-s-start){display:none !important;visibility:hidden !important;pointer-events:none !important}
-body.pmd-origmap .pd-scrim,body.pmd-origmap .pd-dim{display:none !important}
-body.pmd-origmap .pd-hubbar{background:#05090f !important;border-bottom:2px solid var(--bmw)}
+body.pmd-origmap .pd-scrim,body.pmd-origmap .pd-dim{display:none !important;opacity:0 !important}
+/* le voile sombre sur la carte : .pd-mcard se cache par opacity/visibility,
+   que notre règle « tout visible » ci-dessus forçait à 1/visible */
+body.pmd-origmap .pd-mcard:not(.on){display:none !important;opacity:0 !important;visibility:hidden !important}
+/* carte presque plein écran (retour Léo-Paul 2027-01-02 : bouton trop affiché,
+   doublon « FERMER », carte mal lisible) : plus de barre noire en haut, la
+   carte prend tout l'écran, seuls Légende/Liste et le zoom restent, discrets.
+   Un seul bouton fermer visible : le nôtre, petit, en haut à gauche. */
+body.pmd-origmap #pd-ui .pd-screen.pd-s-start{top:0 !important}
+body.pmd-origmap .pd-hubbar{background:transparent !important;border-bottom:0 !important;
+ height:46px !important;pointer-events:none !important}
+body.pmd-origmap .pd-hubgo,body.pmd-origmap .pd-hubback{display:none !important}
+body.pmd-origmap .pd-hubview{pointer-events:auto !important;gap:6px;align-items:center}
+body.pmd-origmap .pd-hubview button{background:rgba(5,9,15,.72) !important;color:#fff !important;
+ border:1px solid rgba(143,195,242,.45) !important;border-radius:999px !important;
+ padding:5px 12px !important;font-size:13px !important;opacity:1 !important}
+body.pmd-origmap .pd-hubview svg{width:15px !important;height:15px !important}
+body.pmd-origmap .pd-mp{--map-tools-h:44px}
+body.pmd-origmap .pd-mp-bar{top:54px !important;right:10px !important;
+ background:rgba(5,9,15,.72) !important;border:1px solid rgba(143,195,242,.45)}
 body.pmd-origmap #pmd-hud{display:none !important}
-body.pmd-origmap .pd-hubgo{background:var(--bmw) !important;color:#fff !important;border-radius:999px;
- padding:8px 20px;font-weight:700}
 .hz-map{pointer-events:auto !important;cursor:pointer}
 #pd-mapw{pointer-events:auto !important}`;
 document.head.append(mapStyle);
@@ -1096,12 +1112,13 @@ function openBigMap() {
 
 // bouton Fermer la carte, tactile garanti (mobile et PC)
 const mapCloseBtn = document.createElement('button');
-mapCloseBtn.id = 'pmd-mapclose'; mapCloseBtn.type = 'button'; mapCloseBtn.textContent = '✕ Fermer la carte';
+mapCloseBtn.id = 'pmd-mapclose'; mapCloseBtn.type = 'button'; mapCloseBtn.textContent = '✕ Fermer';
+mapCloseBtn.setAttribute('aria-label', 'Fermer la carte');
 const mcStyle = document.createElement('style');
-mcStyle.textContent = `#pmd-mapclose{display:none;position:fixed;top:14px;left:14px;z-index:100001;pointer-events:auto;
- min-height:52px;padding:0 22px;border-radius:999px;border:1px solid rgba(255,255,255,.5);
- background:#1c69d4;color:#fff;font:700 17px 'Barlow',system-ui,sans-serif;cursor:pointer;
- box-shadow:0 8px 28px rgba(0,0,0,.55)}
+mcStyle.textContent = `#pmd-mapclose{display:none;position:fixed;top:10px;left:10px;z-index:100001;pointer-events:auto;
+ min-height:40px;min-width:44px;padding:0 14px;border-radius:999px;border:1px solid rgba(143,195,242,.55);
+ background:rgba(5,9,15,.72);color:#fff;font:700 14px 'Barlow',system-ui,sans-serif;cursor:pointer;
+ box-shadow:0 4px 14px rgba(0,0,0,.4)}
 body.pmd-origmap #pmd-mapclose{display:block}`;
 document.head.append(mcStyle); document.body.append(mapCloseBtn);
 let lastMapClose = 0;
