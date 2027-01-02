@@ -12,7 +12,7 @@ export function createRadio() {
   let ctx = null;
   const ensure = () => { if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch {} } if (ctx?.state === 'suspended') ctx.resume(); };
   addEventListener('pointerdown', ensure); addEventListener('keydown', ensure);
-  instance = { get context() { return ctx; }, sfxVolume: 0.8, duck: 1, heard: false, view: null, spectrum: () => null, toggle() {}, next() {}, prev() {}, setStation() {}, setVolume() {} };
+  instance = { get context() { return ctx; }, sfxVolume: 0.32 /* Port Marina Drive : ambiance d'origine baissée, elle était désagréable au lancement ; la musique douce est dans bmw-sound.js */, duck: 1, heard: false, view: null, spectrum: () => null, toggle() {}, next() {}, prev() {}, setStation() {}, setVolume() {} };
   return instance;
 }
 export default createRadio;

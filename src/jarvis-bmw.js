@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../vendor/addons/libs-meshopt.js';
-import { bmwSoundStart, bmwSoundUpdate, bmwHorn } from './bmw-sound.js';
+import { bmwSoundStart, bmwSoundUpdate, bmwHorn, pmdMusicStart, pmdMusicSet } from './bmw-sound.js';
 
 // Données constructeur indicatives (versions de référence, vérifiées le 2027-01-01) :
 // M4 Competition 510 ch/650 Nm/3,9 s, M3 480 ch/550 Nm/4,2 s, X5 M Competition 625 ch/750 Nm/3,9 s.
@@ -143,7 +143,10 @@ async function attach() {
     const model = await loadCar(CARS.find(c => c.id === want));
     if (want !== selected) return attach();
     if (bmwGroup?.parent) bmwGroup.parent.remove(bmwGroup);
-    for (const child of [...rig.root.children]) if (child !== model) child.visible = false;
+    // Ne masquer que le véhicule d'origine : les ajouts Jarvis (pivots de
+    // roues, phares) portent userData.pmdKeep et doivent rester visibles,
+    // sinon les roues disparaissent après un changement de voiture.
+    for (const child of [...rig.root.children]) if (child !== model && !child.userData?.pmdKeep) child.visible = false;
     rig.root.add(model);
     bmwGroup = model; attachedRoot = rig.root; attachedCar = want;
     setStatus(car().name + ' prête');
@@ -385,7 +388,8 @@ function refreshCars() {
 }
 root.querySelectorAll('[data-car]').forEach(btn => btn.onclick = () => {
   selected = btn.dataset.car; localStorage.setItem('pmd-bmw', selected);
-  refreshCars(); attachedCar = null; attach(); preview();
+  refreshCars(); setStatus('Chargement de la ' + car().name + '…');
+  attachedCar = null; attach(); preview();
 });
 refreshCars();
 
@@ -426,9 +430,13 @@ async function preview() {
   const want = selected;
   try {
     const model = (await loadCar(CARS.find(c => c.id === want))).clone(true);
+    // En jeu, les roues fusionnées (M4) sont séparées en pivots et l'original
+    // est masqué : dans l'aperçu on le réaffiche, sinon pas de roues à l'écran.
+    model.traverse(o => { if (o.userData?.pmdWheelOriginal) o.visible = true; });
     if (want !== selected) return preview();
     if (previewModel) scene.remove(previewModel);
     previewModel = model; scene.add(model);
+    setStatus(CARS.find(c => c.id === want).name + ' prête');
   } catch (e) { setStatus('Aperçu non chargé : ' + e.message); }
 }
 preview();
@@ -496,14 +504,27 @@ setInterval(() => {
 }, 250);
 attach();
 
+// Musique douce d'accueil (synthétisée, libre de droits, src/bmw-sound.js) :
+// démarre au premier geste (règle navigateur), volume bas, fondu à zéro en
+// conduite pour laisser le moteur BMW, retour en pause / accueil.
+addEventListener('pointerdown', () => pmdMusicStart(), { passive: true });
+addEventListener('keydown', () => pmdMusicStart());
+setInterval(() => {
+  const home = document.getElementById('pmd-home')?.classList.contains('on');
+  const pause = document.getElementById('pmd-pause')?.classList.contains('on');
+  const loading = !!document.getElementById('pmd-load');
+  pmdMusicSet(home || pause || loading);
+}, 600);
+
 // ---------- corrections du 2027-01-01 au soir (retours de Léo-Paul) ----------
 // Sa conduite BMW Drive, sa taille, son personnage, ses phares, grande carte
 // en français, piétons retirés, circulation et journaux gardés.
 window.__PMD_BMW = true;
-// INTERRUPTEUR UNIQUE collisions bâtiments (2027-01-02, demandé par Léo-Paul,
-// retirable) : passer à false suffit à revenir au comportement d'avant
-// (bâtiments traversables), sans toucher au reste. Retrait complet possible
-// en un commit : restaurer backup-avant-collisions-2027-01-02/.
+// INTERRUPTEUR UNIQUE collisions bâtiments ET arbres (2027-01-02, demandé
+// par Léo-Paul, retirable) : passer à false suffit à revenir au comportement
+// d'avant (bâtiments traversables, arbres qui tombent), sans toucher au
+// reste. Retrait complet possible en un commit : restaurer les sauvegardes
+// backup-avant-collisions-2027-01-02/ et backup-avant-vibrations-2027-01-02/.
 window.__PMD_BUILDING_COLLISIONS = true;
 const DIMS = {
   m4c: { length: 4.80, width: 1.92, wheelbase: 2.86 },
@@ -754,6 +775,7 @@ function buildHeadlights(rig) {
     const spot = new THREE.SpotLight(0xd8ecff, 0, 45, 0.46, 0.65, 1.0);
     spot.position.set(side * (dim.width / 2 - 0.38), 0.75, front);
     spot.target.position.set(side * (dim.width / 2 - 0.38) * 1.15, -0.4, front + 24);
+    spot.userData.pmdKeep = true; spot.target.userData.pmdKeep = true;
     rig.root.add(spot, spot.target); headSpots.push(spot);
   }
   // halo seulement en secours si aucune optique du modèle n'est identifiable
@@ -761,12 +783,14 @@ function buildHeadlights(rig) {
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xcfe6ff, transparent: true, opacity: 0.38,
       blending: THREE.AdditiveBlending, depthWrite: false }));
     glow.position.set(side * 0.62, 0.68, front + 0.06); glow.scale.setScalar(0.38);
+    glow.userData.pmdKeep = true;
     rig.root.add(glow); headGlow.push(glow);
   }
   if (!lensMats.tail.length) for (const side of [-1, 1]) {
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xff2038, transparent: true, opacity: 0.3,
       blending: THREE.AdditiveBlending, depthWrite: false }));
     glow.position.set(side * 0.62, 0.72, -front - 0.06); glow.scale.setScalar(0.34);
+    glow.userData.pmdKeep = true;
     rig.root.add(glow); tailGlow.push(glow);
   }
   applyLights();
@@ -926,7 +950,7 @@ function splitMergedWheels(mesh, rig) {
     const r = Math.hypot(v.y - 0.36, v.z - cz);
     (r > 0.255 ? tireGroups : groups)[idx].push(i);
   }
-  const tireMat = new THREE.MeshStandardMaterial({ color: 0x101112, roughness: 0.94, metalness: 0 });
+  const tireMat = new THREE.MeshStandardMaterial({ color: 0x1a1c1f, roughness: 0.94, metalness: 0 });
   const out = [];
   for (let g = 0; g < 4; g++) {
    for (const [tris, mat] of [[groups[g], mesh.material], [tireGroups[g], tireMat]]) {
@@ -942,23 +966,33 @@ function splitMergedWheels(mesh, rig) {
       ng.setAttribute(name, new THREE.BufferAttribute(arr, a.itemSize));
     }
     const nm = new THREE.Mesh(ng, mat);
-    nm.castShadow = true;
+    nm.castShadow = true; nm.userData.pmdWheelPart = true;
     mesh.parent.add(nm); nm.position.copy(mesh.position); nm.quaternion.copy(mesh.quaternion); nm.scale.copy(mesh.scale);
     out.push({ mesh: nm, corner: g });
    }
   }
   mesh.visible = false;
+  mesh.userData.pmdWheelOriginal = true; // réaffiché dans l'aperçu sélection
   return out;
 }
 function setupWheels() {
   const rig = window.__PMD?.vehicle?.rig;
-  if (!rig?.root || !bmwGroup || wheelModel === bmwGroup) return;
+  if (!rig?.root || !bmwGroup) return;
+  if (wheelModel === bmwGroup) { // déjà fait : garantir pivots visibles et attachés
+    for (const w of wheelPivots) { if (w.pivot.parent !== rig.root) rig.root.add(w.pivot); w.pivot.visible = true; }
+    return;
+  }
+  for (const w of wheelPivots) w.pivot.parent?.remove(w.pivot); // pivots de l'ancienne voiture
   wheelModel = bmwGroup; wheelPivots = [];
   rig.root.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(rig.root.matrixWorld).invert();
   const candidates = [];
   bmwGroup.traverse(o => {
-    if (!o.isMesh || !o.visible) return;
+    // Les roues d'origine masquées (déjà extraites en pivots lors d'une
+    // sélection précédente) restent candidates : sinon, après un changement
+    // de voiture puis retour, la voiture n'a plus de roues du tout.
+    if (!o.isMesh || (!o.visible && !o.userData?.pmdWheelOriginal)) return;
+    if (o.userData?.pmdWheelPart) return;
     o.geometry.computeBoundingBox();
     const b = o.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
     const sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
@@ -973,7 +1007,19 @@ function setupWheels() {
     for (const k of merged) parts.push(...splitMergedWheels(k.mesh, rig));
     candidates.length = 0;
   } else {
-    for (const k of candidates) parts.push({ mesh: k.mesh, corner: (k.c.z > 0 ? 0 : 2) + (k.c.x > 0 ? 1 : 0), c: k.c });
+    // On clone les roues dans les pivots et on masque les originales dans le
+    // modèle en cache : le modèle reste complet pour l'aperçu et pour un
+    // retour ultérieur sur cette voiture.
+    for (const k of candidates) {
+      const cl = k.mesh.clone();
+      cl.visible = true; cl.userData.pmdWheelPart = true; delete cl.userData.pmdWheelOriginal;
+      // pose monde de l'originale, exprimée dans le repère du rig
+      new THREE.Matrix4().multiplyMatrices(inv, k.mesh.matrixWorld)
+        .decompose(cl.position, cl.quaternion, cl.scale);
+      rig.root.add(cl);
+      k.mesh.visible = false; k.mesh.userData.pmdWheelOriginal = true;
+      parts.push({ mesh: cl, corner: (k.c.z > 0 ? 0 : 2) + (k.c.x > 0 ? 1 : 0), c: k.c });
+    }
   }
   rig.root.updateMatrixWorld(true);
   const byCorner = [[], [], [], []];
@@ -985,6 +1031,7 @@ function setupWheels() {
     const pivot = new THREE.Group();
     pivot.position.set((right ? 1 : -1) * (dim.width / 2 - 0.14), 0.36, (front ? 1 : -1) * dim.wheelbase / 2);
     pivot.rotation.order = 'YXZ';
+    pivot.userData.pmdKeep = true; // attach() ne doit jamais le masquer
     rig.root.add(pivot);
     for (const mesh of byCorner[corner]) pivot.attach(mesh);
     wheelPivots.push({ pivot, corner, front });

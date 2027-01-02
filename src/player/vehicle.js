@@ -401,6 +401,20 @@ export function createVehicle(env) {
     // Sol et murs de Palerme, streaming/optimisation inchangés.
     if (window.__PMD_BMW && !car.onFoot && !flying && !(car.wet > 0.05)) {
       let st = car._bmw;
+      // Collisions externes (props/arbres/voitures garées) : elles poussent
+      // car.x/z entre deux pas. On adopte ce déplacement dans l'état BMW,
+      // sinon le pas suivant l'écrase -> pénétration répétée, vibration,
+      // traversée malgré les collisions.
+      if (st) {
+        const dx = car.x - st.x, dz = car.z - st.z, dd = Math.hypot(dx, dz);
+        if (dd > 0.0005 && dd <= 3) {
+          st.x = car.x; st.z = car.z;
+          const fx = Math.sin(car.th), fz = Math.cos(car.th);
+          st.vf = car.vx * fx + car.vz * fz;
+          st.vr = car.vx * fz - car.vz * fx;
+          st.vx = car.vx; st.vz = car.vz;
+        }
+      }
       if (!st || Math.hypot(st.x - car.x, st.z - car.z) > 6) {
         st = car._bmw = { x: car.x, z: car.z, heading: car.th - PI / 2, vx: car.vx, vz: car.vz };
       }
@@ -460,7 +474,12 @@ export function createVehicle(env) {
       const gg = bmwGear(out.vf, 69.4, false, null);
       car.gear = Math.max(1, parseInt(gg.gear, 10) || 1); car.rpm = gg.rpm;
       car.lastVf = out.vf; car.nosOn = out.boosting; car.nosAmt = out.boosting ? 1 : 0;
-      if (out.hit && Math.abs(out.vf) > 4) hitMag = Math.max(hitMag, 2);
+      // Impact caméra : un seul choc par contact (avant : rafraîchi à chaque
+      // pas en raclant un mur -> buzz permanent). Réarmé après 0,45 s libre.
+      if (out.hit) {
+        if ((car._bmwHitCool || 0) <= 0 && Math.abs(out.vf) > 4) hitMag = Math.max(hitMag, Math.min(6, Math.abs(out.vf) * 0.35));
+        car._bmwHitCool = 0.45;
+      } else car._bmwHitCool = Math.max(0, (car._bmwHitCool || 0) - dt);
       // caisse : roulis/tangage de son jeu + relief sous les roues
       const sn2 = Math.sin(car.th), cs2 = Math.cos(car.th);
       const side2 = (groundY(car.x + cs2 * 0.8, car.z - sn2 * 0.8) - groundY(car.x - cs2 * 0.8, car.z + sn2 * 0.8)) / 1.6;
@@ -975,11 +994,13 @@ export function createVehicle(env) {
     if (Math.abs(camera.fov - cam.fov) > 0.02) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
 
     // Road vibration stops at takeoff. Keep the short impact impulse.
-    const tr = cam.trauma, amp = tr * tr * 0.45 + (car.flying ? 0 : (0.006 + 0.028 * sp01 * sp01) * (1 + cam.nosEnv * 1.6));
+    // Port Marina Drive (BMW) : pas de buzz de route haute fréquence, image
+    // stable ; seul un vrai choc (trauma) secoue brièvement la caméra.
+    const tr = cam.trauma, amp = window.__PMD_BMW ? tr * tr * 0.22 : tr * tr * 0.45 + (car.flying ? 0 : (0.006 + 0.028 * sp01 * sp01) * (1 + cam.nosEnv * 1.6));
     const tt = cam.t;
     const sx = (Math.sin(tt * 41) + Math.sin(tt * 67 + 1.3)) * 0.5 * amp, sy = (Math.sin(tt * 53 + 2.1) + Math.sin(tt * 79)) * 0.5 * amp * 0.7;
     const sz = (Math.sin(tt * 47 + 0.7) + Math.sin(tt * 71 + 4)) * 0.5 * amp;
-    const rollT = overhead ? 0 : clamp(-car.w * 0.016, -0.05, 0.05) + (tr * tr) * Math.sin(tt * 33) * 0.03;
+    const rollT = overhead ? 0 : clamp(-car.w * 0.016, -0.05, 0.05) + (tr * tr) * Math.sin(tt * 33) * (window.__PMD_BMW ? 0.012 : 0.03);
     cam.roll += (rollT - cam.roll) * Math.min(1, 8 * dt);
 
     if (interior) {

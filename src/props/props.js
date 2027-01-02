@@ -2107,6 +2107,12 @@ function makePhysics(env) {
       pc.vf = pc.vx * Math.sin(pc.th) + pc.vz * Math.cos(pc.th);
     }
   }
+  // Port Marina Drive : obstacle qui arrête net, glissement le long, aucun rebond
+  function solidStop(pc, nx, nz, pen) {
+    pc.x += nx * pen; pc.z += nz * pen;
+    const vn = pc.vx * nx + pc.vz * nz;
+    if (vn < 0) { pc.vx -= vn * nx; pc.vz -= vn * nz; pc.vf = pc.vx * Math.sin(pc.th) + pc.vz * Math.cos(pc.th); }
+  }
   const slow = (pc, nx, nz, f) => { const vn = pc.vx * nx + pc.vz * nz; if (vn < 0) { pc.vx -= vn * nx * f; pc.vz -= vn * nz * f; pc.vf = pc.vx * Math.sin(pc.th) + pc.vz * Math.cos(pc.th); } };
 
   function junk(pc, c, nx, nz, vc) {
@@ -2171,6 +2177,12 @@ function makePhysics(env) {
         }
         break;
       case 'tree':
+        // Port Marina Drive : les arbres arrêtent la voiture, ils ne tombent
+        // plus (même interrupteur retirable que les bâtiments).
+        if (window.__PMD_BUILDING_COLLISIONS !== false) {
+          if (vc > 2.5 && simT - (c.tsoft || -9) > 0.8) { c.tsoft = simT; snd('rustle'); spawnLeaves(c, -nx, -nz); }
+          solidStop(pc, nx, nz, pen); return;
+        }
         if (c.st === 0 && vc >= sp.thr) { snd('rustle'); startFall(c, nx, nz, vc, 1.5); spawnLeaves(c, -nx, -nz); stats.trees++; slow(pc, nx, nz, 0.4); return; }
         break;
       case 'bend': {
@@ -2293,8 +2305,12 @@ function makePhysics(env) {
     }
   }
   function collideCar(pc, sn, cs) {
+    // Port Marina Drive : sondes à la taille réelle de la BMW (avant : sondes
+    // de la lapa, le nez traversait visuellement troncs et obstacles).
+    const dim = window.__PMD_BMW ? window.__PMD_BMW_DIM : null;
+    const pr = dim ? dim.width * 0.5 : PR, pax = dim ? dim.length * 0.36 : PAX;
     for (let sg = 1; sg >= -1; sg -= 2) {
-      const a = sg * PAX, px = pc.x + sn * a, pz = pc.z + cs * a;
+      const a = sg * pax, px = pc.x + sn * a, pz = pc.z + cs * a;
       const i0 = Math.floor((px - 4) / 8), i1 = Math.floor((px + 4) / 8), j0 = Math.floor((pz - 4) / 8), j1 = Math.floor((pz + 4) / 8);
       for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
         const lst = grid.get(cellIJ(i, j)); if (!lst) continue;
@@ -2305,12 +2321,12 @@ function makePhysics(env) {
           const ss = c.s, circles = c.circ;
           const scale = SCALE_R.has(c.model) ? ss : 1;
           if (circles.length > 1 && circles === c.sp.c) {
-            const reach = PR + c.sp.contactRadius * Math.max(1,scale);
+            const reach = pr + c.sp.contactRadius * Math.max(1,scale);
             if (Math.abs(px-c.x)>reach || Math.abs(pz-c.z)>reach) continue;
           }
           let cr, sr;
           for (let k=0; k<circles.length; k++) {
-            const circle=circles[k], ox=circle[0], oz=circle[1], rs=PR + circle[2]*scale;
+            const circle=circles[k], ox=circle[0], oz=circle[1], rs=pr + circle[2]*scale;
             let wx=c.x, wz=c.z;
             if ((ox || oz) && c.st !== 'rest') {
               if (cr===undefined) { cr=Math.cos(c.rot); sr=Math.sin(c.rot); }

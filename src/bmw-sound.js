@@ -135,6 +135,12 @@ export function bmwSoundStart(id){
     lfo.frequency.value=0.13; lfoG.gain.value=650; lfo.connect(lfoG); lfoG.connect(leaves.f.frequency); lfo.start();
     const breeze=mkNoise('lowpass',420);
     nodes.leaves=leaves; nodes.breeze=breeze; nodes.birdAt=0;
+    nodes.comp=comp;
+    // musique douce d'accueil : gain séparé, fondu indépendant du moteur
+    const musicGain=ctx.createGain(); musicGain.gain.value=0;
+    const musicFilter=ctx.createBiquadFilter(); musicFilter.type='lowpass'; musicFilter.frequency.value=2600;
+    musicFilter.connect(musicGain); musicGain.connect(comp);
+    nodes.musicGain=musicGain; nodes.musicFilter=musicFilter;
   }
   if(ctx.state==='suspended') ctx.resume();
   currentId=id;
@@ -184,4 +190,60 @@ export function bmwHorn(){
     o.type='square'; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t);
     g.gain.exponentialRampToValueAtTime(0.08,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+0.45);
     o.connect(g); g.connect(nodes.master); o.start(t); o.stop(t+0.5); });
+}
+
+/* ---- Musique douce d'accueil, 100 % synthétisée ici (aucun morceau,
+   aucun droit) : nappe d'accords lente + arpège piano doux, progression
+   La mineur 7 -> Fa majeur 7 -> Do majeur 7 -> Sol 6, volume bas.
+   Écran chargement/accueil/pause seulement : fondu à zéro en conduite. */
+const MUSIC_CHORDS=[
+  {root:110.00, tones:[220.00,261.63,329.63,392.00]},  // Am7
+  {root:87.31,  tones:[174.61,220.00,261.63,329.63]},  // Fmaj7
+  {root:130.81, tones:[196.00,261.63,329.63,493.88]},  // Cmaj7
+  {root:98.00,  tones:[196.00,246.94,293.66,329.63]},  // G6
+];
+const MUSIC_ARP=[0,1,2,3,2,1,2,3];
+let musicOn=false, musicTimer=null, musicStep=0, musicNextT=0, musicNotes=0;
+function musicNote(freq,t,dur,peak,type){
+  const o=ctx.createOscillator(), g=ctx.createGain();
+  o.type=type; o.frequency.value=freq;
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(peak,t+0.03);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g); g.connect(nodes.musicFilter);
+  o.start(t); o.stop(t+dur+0.05); musicNotes++;
+}
+function musicSchedule(){
+  if(!ctx||!nodes) return;
+  const stepDur=0.55; // lent et calme
+  if(musicNextT < ctx.currentTime - 0.3) musicNextT = ctx.currentTime + 0.05; // retard (lag) : on saute, jamais de rafale de notes
+  while(musicNextT < ctx.currentTime + 0.8){
+    const t=Math.max(musicNextT, ctx.currentTime+0.02);
+    const chord=MUSIC_CHORDS[Math.floor(musicStep/8)%4];
+    if(musicStep%8===0){ // nappe : fondamentale + tierce/quinte, fondu long
+      musicNote(chord.root,t,4.6,0.030,'sine');
+      musicNote(chord.tones[0],t,4.6,0.016,'triangle');
+      musicNote(chord.tones[2],t+0.02,4.6,0.011,'sine');
+    }
+    const f=chord.tones[MUSIC_ARP[musicStep%8]]*2; // arpège doux une octave au-dessus
+    musicNote(f,t,1.4,0.020,'sine');
+    musicNote(f*2,t,0.5,0.004,'sine'); // harmonique piano très discrète
+    musicStep++; musicNextT+=stepDur;
+  }
+  window.__PMD_MUSIC={on:musicOn,notes:musicNotes,chord:Math.floor(musicStep/8)%4,
+    gain:nodes.musicGain.gain.value};
+}
+export function pmdMusicStart(){
+  bmwSoundStart(currentId||'m4c'); // crée le contexte au premier geste
+  if(!ctx||!nodes||musicTimer) return;
+  musicNextT=ctx.currentTime+0.1;
+  musicSchedule();
+  musicTimer=setInterval(musicSchedule,300);
+}
+export function pmdMusicSet(on){
+  if(!ctx||!nodes) return;
+  if(on===musicOn) return;
+  musicOn=on;
+  nodes.musicGain.gain.setTargetAtTime(on?0.85:0,ctx.currentTime,on?0.8:0.45);
+  if(window.__PMD_MUSIC) window.__PMD_MUSIC.on=on;
 }

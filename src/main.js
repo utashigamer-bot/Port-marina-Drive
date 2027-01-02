@@ -465,7 +465,7 @@ propsApi.bindSlapCones?.(ramps.slapCones);
   parked.bump = (c, ...a) => c.ramp ? 1 : bump(c, ...a); }
 const vehicle = createVehicle({ rampAt: ramps.surfaceAt, scene, camera, keys, walls2d, closestOnSeg, raisedMask, CURB, roadVerts, viewBlock: propsApi.occlude, sea, world });
 const { car, camState, placeAt, physics, updateCamera } = vehicle;
-window.__PMD = { vehicle, scene, camera, renderer, groundY, car, world, get onFoot() { return onFoot; }, get pedestrian() { return pedestrian; }, get avatar() { return avatar; } }; // Port Marina Drive : pont pour les interfaces Jarvis
+window.__PMD = { vehicle, scene, camera, renderer, groundY, car, world, props: propsApi, get onFoot() { return onFoot; }, get pedestrian() { return pedestrian; }, get avatar() { return avatar; } }; // Port Marina Drive : pont pour les interfaces Jarvis
 
 const hullSize = {};
 let onFoot = false;
