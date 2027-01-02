@@ -112,7 +112,7 @@ const CFG = {
   hurryMs: +Q.get('whurry') || 12,        // per-frame build budget while a loading screen or the start transition covers the game (world.hurry)
   viewMargin: 80,                         // metres the camera frustum is widened by when deciding what is in view (the car may turn)
   viewNear: 220,                          // tiles this close to the focus count as in view whichever way the camera points
-  keepData: Q.has('parkbake') || Q.has('parkcheck') ? 400 : 6,   // (the parking bake keeps every tile it has read: a bay by a border is fitted with the next tile's streets there, src/signage/parking.js)
+  keepData: Q.has('parkbake') || Q.has('parkcheck') ? 400 : 3, // tuiles parsées gardées en réserve : 3 au lieu de 6, pic mémoire iPhone réduit, rendu inchangé   // (the parking bake keeps every tile it has read: a bay by a border is fitted with the next tile's streets there, src/signage/parking.js)
   farFog: 1.25,                           // far boxes are built out to farFog / fog density metres (the fog hides what is beyond)
   base: (() => { const w = Q.get('worldurl'); try { const u = new URL(w, location.href); return w && (u.origin === location.origin || /^(localhost|127\.0\.0\.1)$/.test(u.hostname)) ? w : 'world/'; } catch (e) { return 'world/'; } })(),   // a link must not make the game load a stranger's world (docs/SECURITY.md 6): this site or localhost only
 };
@@ -2472,7 +2472,10 @@ export function createWorld({ scene, camera, renderer, ctx, walls2d, streets, ro
       if (dt > 0 && dt < 0.25 && !tele) { const k = Math.min(1, dt * 2), jx = f.x - focus.x, jz = f.z - focus.z; if (Math.hypot(jx, jz) < 150) { vel.x += (jx / dt - vel.x) * k; vel.z += (jz / dt - vel.z) * k; } else vel.x = vel.z = 0; }   // the car's velocity, smoothed over half a second: which way and how fast the road is coming (updateWanted)
       focus.x = f.x; focus.z = f.z;
       wantedTimer += dt;
-      if (wantedTimer > 0.5 || Math.hypot(focus.x - lastWanted.x, focus.z - lastWanted.z) > 30) {
+      // À grande vitesse, on réalloue les tuiles plus souvent et plus tôt devant :
+      // la route arrive vite, le streaming doit prendre de l'avance au lieu de courir après.
+      const spNow = Math.hypot(vel.x, vel.z), fast = spNow > 12;
+      if (wantedTimer > (fast ? 0.22 : 0.5) || Math.hypot(focus.x - lastWanted.x, focus.z - lastWanted.z) > (fast ? 14 : 30)) {
         wantedTimer = 0; lastWanted.x = focus.x; lastWanted.z = focus.z;
         for (const gen of approachLandmarks(focus.x, focus.z, CFG.viewNear)) {
           tasks.push({ t: { pd: 0 }, gen, wait: null, name: 'landmark-map' });
@@ -2481,7 +2484,11 @@ export function createWorld({ scene, camera, renderer, ctx, walls2d, streets, ro
       } else markView();
       farTreesStep(dt);
       pump();
-      runTasks(world.hurry ? (world.hurry === 2 ? CFG.loadMs : CFG.hurryMs) : CFG.budgetMs, probe);
+      // Budget de construction étalé, relevé quand ça va vite (tuiles devant prioritaires
+      // via t.key) : au pire des tuiles en retard, jamais d'écran de chargement en conduite.
+      const buildMs = world.hurry ? (world.hurry === 2 ? CFG.loadMs : CFG.hurryMs)
+        : spNow > 25 ? 4.0 : spNow > 12 ? 2.5 : CFG.budgetMs;
+      runTasks(buildMs, probe);
       freeStep();
       for (const t of tiles.values()) if (!t.task && !t.dead) ensureTask(t);
       if (tele) {

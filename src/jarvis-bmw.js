@@ -42,6 +42,10 @@ try {
 } catch (e) { /* stockage indisponible */ }
 document.documentElement.classList.add('pd-map-low');
 document.documentElement.lang = 'fr';
+// L'ancien écran de chargement (orange/damier) est retiré du DOM : il ne peut
+// plus réapparaître en pleine conduite, même si une transition interne le demande.
+document.getElementById('lsq')?.remove();
+document.getElementById('loading')?.remove();
 
 // ----- vrai écran de chargement : diaporama dès la première image (index.html), seul écran -----
 // L'ancien chargement Palermo est masqué en CSS dans index.html, il ne s'affiche jamais.
