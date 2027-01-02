@@ -7,6 +7,7 @@ import { GLTFLoader } from '../vendor/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../vendor/addons/libs-meshopt.js';
 import { mergeGeometries } from '../vendor/addons/utils/BufferGeometryUtils.js';
 import { bmwSoundStart, bmwSoundUpdate, bmwHorn, pmdMusicStart, pmdMusicSet } from './bmw-sound.js';
+import { initCockpit } from './pmd-cockpit.js';
 
 // Données constructeur indicatives (versions de référence, vérifiées le 2027-01-01) :
 // M4 Competition 510 ch/650 Nm/3,9 s, M3 480 ch/550 Nm/4,2 s, X5 M Competition 625 ch/750 Nm/3,9 s.
@@ -1494,7 +1495,7 @@ addEventListener('keyup', e => {
 });
 
 // ----- vues caméra : touche C (PC) et bouton Vue tactile clair (mobile et PC) -----
-const VIEW_NAMES = { 0: 'Vue proche', 1: 'Vue intérieur', 2: 'Vue capot', 3: 'Vue loin', 4: 'Vue tableau', 5: 'Vue rétroviseurs', 6: 'Vue du dessus' };
+const VIEW_NAMES = { 0: 'Vue proche', 1: 'Vue cockpit', 2: 'Vue capot', 3: 'Vue loin', 4: 'Vue tableau', 5: 'Vue rétroviseurs', 6: 'Vue du dessus' };
 const camBtn = document.createElement('button');
 camBtn.id = 'pmd-cambtn'; camBtn.type = 'button'; camBtn.textContent = 'Vue';
 camBtn.setAttribute('aria-label', 'Changer de vue caméra');
@@ -1513,7 +1514,7 @@ document.head.append(camStyle);
 const viewName = document.createElement('div'); viewName.id = 'pmd-viewname';
 hud.append(camBtn, viewName);
 let viewNameTimer = 0;
-const VIEW_CYCLE = [3, 0, 2, 6]; // loin, proche, capot, dessus : les vues propres pour ses BMW (pas d'habitacle d'origine)
+const VIEW_CYCLE = [3, 0, 1, 2, 6]; // loin, proche, cockpit BMW, capot, dessus
 function cycleView() {
   const v = window.__PMD?.vehicle; if (!v || !playing) return;
   const cur = VIEW_CYCLE.indexOf(v.camState?.mode);
@@ -1719,6 +1720,28 @@ addEventListener('keydown', e => {
   else if (gearbox.manual && e.code === 'KeyB') { e.preventDefault(); e.stopImmediatePropagation(); shiftGear(-1); }
 }, true);
 window.__PMD_CLUSTER = { update: updateCluster, setManual, shiftGear, gearbox };
+
+// ----- vue cockpit BMW (idée 3 choisie le 2027-01-02) -----
+// Habitacle générique BMW (src/pmd-cockpit.js), hauteur d'œil adaptée par
+// modèle : SUV plus haut que coupés/berlines. Rien sur les carrosseries.
+const SUV_IDS = new Set(['x5m', 'x6m', 'xm', 'ix']);
+setInterval(() => {
+  const rig = window.__PMD?.vehicle?.rig;
+  if (rig?.A) {
+    rig.A.cockpitEye = { x: 0.36, y: SUV_IDS.has(selected) ? 1.34 : 1.20, z: -0.10 };
+    rig.A.cabin = false;
+  }
+}, 700);
+window.__PMD_COCKPIT = initCockpit({
+  isActive: () => playing && !origMapOpen && !window.__PMD?.onFoot &&
+    window.__PMD?.vehicle?.camState?.mode === 1,
+  carName: () => car().name,
+  gearLabel: () => {
+    const label = window.__PMD?.car?._bmwGearLabel || 'N';
+    const shown = label === 'N' ? '1' : label;
+    return gearbox.manual ? ('M' + shown) : (shown === 'R' ? 'R' : 'D' + shown);
+  },
+});
 
 // ----- panneau de commande (demandé le 2027-01-02) -----
 // Bouton « Commandes » en jeu : un appui ouvre, rappuyer ferme.

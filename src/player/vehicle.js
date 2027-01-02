@@ -796,7 +796,7 @@ export function createVehicle(env) {
 
   // ---------- camera ----------
   const camState = { mode: -1, init: false, pos: new THREE.Vector3(), lookY: 0, lookLag: false, airPull: 0, gyS: null };
-  let cockpit = null, carCabin = null, busCabin = null, tablet = null, phone = null, mirrors = null, lastCameraMode = null, interiorActive = false;
+  let cockpit = null, carCabin = null, busCabin = null, tablet = null, phone = null, mirrors = null, lastCameraMode = null, interiorActive = false, lastMirrorDraw = 0;
   const carCameraNames = ['Ri fora', 'Ri rintra', 'Cofanu', 'Luntanu', 'Tablet', 'Specchi', 'Ri supra'];   // the same names as the camera row in Opzioni (src/ui/ui.js cam0-cam6)
   const otherCameraNames = ['Ri fora', 'Luntanu', 'In prima', 'Ri supra'];
   const carCameraEnglish = ['Chase', 'Cockpit', 'Hood', 'Far chase', 'Tablet', 'Mirrors', 'Top-down'];
@@ -813,7 +813,7 @@ export function createVehicle(env) {
     ['van',{x:.43,y:1.65,z:1.02}], ['tourCoach', busEye], ['bus', busEye], ['busOld', busEye], ['teamBus', busEye],
     ...Object.entries(VEHICLE_FAMILIES).map(([id, family]) => { const [x, y, z] = defineChassisReference(family).cockpit.driverEye; return [id, { x, y, z }]; }),   // Marco's car families, stolen from traffic
   ]);
-  function isCameraCar() { return streetData && !previewing ? streetCockpitEyes.has(streetData.model) : !!rig?.A?.cockpitEye; }
+  function isCameraCar() { return !!window.__PMD_BMW || (streetData && !previewing ? streetCockpitEyes.has(streetData.model) : !!rig?.A?.cockpitEye); } // Port Marina Drive : les BMW ont leur vue cockpit (habitacle générique BMW dessiné par Jarvis, pas l'intérieur exact des modèles)
   function cameraBusLength() {
     if (previewing) return 0;
     if (streetData) return streetCockpitEyes.get(streetData.model) === busEye ? (streetData.length || 11.8) : 0;
@@ -924,7 +924,7 @@ export function createVehicle(env) {
     if (busCabin?.root.visible) busCabin.update(car, units);
     if (tablet?.root.visible) tablet.update(radioView);
     if (phone?.root.visible) phone.update(minimap, street, now);
-    if (mirrors?.root.visible) mirrors.render(renderer, scene, camera, car, cockpit, now, drawPedestrians);
+    if (mirrors?.root.visible && (!window.__PMD_BMW || now - lastMirrorDraw >= 125)) { lastMirrorDraw = now; mirrors.render(renderer, scene, camera, car, cockpit, now, drawPedestrians); } // BMW : rétroviseurs à 8 images/s, fluidité d'abord
   }
   // Keep the real bonnet and cab at the selected lens while the world
   // widens. Scale camera-space X/Y only for the main draw, preserving depth,
@@ -981,8 +981,8 @@ export function createVehicle(env) {
     const busLength = cameraBusLength();
     const m = normalizeCameraMode(camState.mode, carViews);   // the view this vehicle shows; camState.mode keeps the player's choice as it is
     const walking = !!car.onFoot;
-    const showMirrors = carViews && m === 5;
-    const showDisplays = carViews && (m === 4 || showMirrors);
+    const showMirrors = carViews && (m === 5 || (!!window.__PMD_BMW && m === 1)); // rétroviseurs vivants aussi dans le cockpit BMW
+    const showDisplays = carViews && (m === 4 || m === 5);
     // A flat-front bus has no bonnet. Keep the lower controls in view
     // even in the forward, windscreen-focused camera.
     const forwardBus = !!busLength && m === 2;
@@ -1055,7 +1055,7 @@ export function createVehicle(env) {
     cam.roll += (rollT - cam.roll) * (bmw ? 1 - Math.exp(-4 * dt) : Math.min(1, 8 * dt));
 
     if (interior) {
-      const nativeDash = !streetData && !!rig?.A?.nativeDash;
+      const nativeDash = !!window.__PMD_BMW || (!streetData && !!rig?.A?.nativeDash); // BMW : pas de cabine d'origine, l'habitacle Jarvis remplace
       ensureCabin(!busLength && !nativeDash, !!busLength, showDisplays, showMirrors);
       if (busCabin) busCabin.root.visible = !!busLength;
       if (carCabin) carCabin.root.visible = !busLength && !nativeDash;
@@ -1073,7 +1073,7 @@ export function createVehicle(env) {
       }
       if (mirrors) { mirrors.root.visible = showMirrors; if (showMirrors) mirrors.setBusLength(busLength,horizontalScale); }
       const street = previewing ? null : streetData;
-      const anchor = street ? streetCockpitEyes.get(street.model) : rig.A.cockpitEye;
+      const anchor = street ? streetCockpitEyes.get(street.model) : (rig.A?.cockpitEye || { x: 0.36, y: 1.22, z: -0.10 });
       const scale = street?.scale;
       const side = anchor.x * (scale?.[0] ?? 1), forward = anchor.z * (scale?.[2] ?? 1);
       const eye = anchor.y * (scale?.[1] ?? 1);
