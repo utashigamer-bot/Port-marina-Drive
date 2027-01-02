@@ -660,7 +660,13 @@ function physicsStep(st,input,dt,params,colliders){
           }
         }else boxes=colliders;
         for(const b of boxes){
-          if(!b||b.disabled||!Number.isFinite(b.minX)||!Number.isFinite(b.maxX)||
+          /* Port Marina Drive (2027-01-02) : un segment de mur n'a pas de
+             minX/maxX ; l'ancien contrôle écartait donc TOUS les murs de
+             Palerme (bâtiments traversables). On valide selon le type. */
+          if(!b||b.disabled)continue;
+          if(b.seg){if(![b.x1,b.z1,b.x2,b.z2].every(Number.isFinite))continue;}
+          else if(b.circle){if(![b.x,b.z,b.r].every(Number.isFinite))continue;}
+          else if(!Number.isFinite(b.minX)||!Number.isFinite(b.maxX)||
              !Number.isFinite(b.minZ)||!Number.isFinite(b.maxZ))continue;
           /* Hauteur (2026.12.14-17) : la voiture occupe environ
              [bodyY-0,2 ; bodyY+1,6]. Un collider daté en y (voiture
@@ -680,7 +686,7 @@ function physicsStep(st,input,dt,params,colliders){
               ((cx-b.x1)*vx+(cz-b.z1)*vz)/Math.max(1e-9,vx*vx+vz*vz)));
             const qx=b.x1+vx*tt,qz=b.z1+vz*tt;
             dx=cx-qx;dz=cz-qz;
-            const rr=rad+(b.r||0.3),d2=dx*dx+dz*dz;
+            const rr=rad+(b.r??0.3),d2=dx*dx+dz*dz; /* r:0 = mur fin, pas +0,3 m invisible */
             if(!(d2<rr*rr))continue;
             hit=true;
             let d=Math.sqrt(d2);

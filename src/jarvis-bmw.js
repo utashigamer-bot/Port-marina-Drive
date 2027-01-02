@@ -496,6 +496,11 @@ attach();
 // Sa conduite BMW Drive, sa taille, son personnage, ses phares, grande carte
 // en français, piétons retirés, circulation et journaux gardés.
 window.__PMD_BMW = true;
+// INTERRUPTEUR UNIQUE collisions bâtiments (2027-01-02, demandé par Léo-Paul,
+// retirable) : passer à false suffit à revenir au comportement d'avant
+// (bâtiments traversables), sans toucher au reste. Retrait complet possible
+// en un commit : restaurer backup-avant-collisions-2027-01-02/.
+window.__PMD_BUILDING_COLLISIONS = true;
 const DIMS = {
   m4c: { length: 4.80, width: 1.92, wheelbase: 2.86 },
   m3: { length: 4.80, width: 1.90, wheelbase: 2.86 },

@@ -404,12 +404,25 @@ export function createVehicle(env) {
       if (!st || Math.hypot(st.x - car.x, st.z - car.z) > 6) {
         st = car._bmw = { x: car.x, z: car.z, heading: car.th - PI / 2, vx: car.vx, vz: car.vz };
       }
+      // Collisions bâtiments (2027-01-02) : les empreintes des bâtiments
+      // sont déjà dans walls2d (tuiles proches, src/city/world.js
+      // registerPhysics) ; on les donne à sa physique, qui glisse le long
+      // des murs. Interrupteur unique retirable : __PMD_BUILDING_COLLISIONS
+      // dans src/jarvis-bmw.js. À false, aucun mur n'est passé (avant).
       const segs = [];
-      walls2d.query(car.x - 8, car.z - 8, car.x + 8, car.z + 8, w => {
-        if (w.rampGate && !w.rampGate(car.x, car.z, undefined)) return;
-        if (w.lv !== undefined && Math.abs(groundY(car.x, car.z) + (car.deck || 0) - w.lv) > 2.6) return;
-        segs.push({ seg: true, x1: w[0], z1: w[1], x2: w[2], z2: w[3], r: 0 });
-      });
+      if (window.__PMD_BUILDING_COLLISIONS !== false) {
+        const seen = new Set(); // la grille renvoie un segment par cellule traversée
+        const carY = groundY(car.x, car.z) + (car.deck || 0);
+        walls2d.query(car.x - 8, car.z - 8, car.x + 8, car.z + 8, w => {
+          if (seen.has(w)) return; seen.add(w);
+          if (w.rampGate && !w.rampGate(car.x, car.z, undefined)) return;
+          if (w.lv !== undefined && Math.abs(carY - w.lv) > 2.6) return;
+          // mur bas franchi / toit dépassé : pas de mur invisible en l'air
+          const mx = (w[0] + w[2]) / 2, mz = (w[1] + w[3]) / 2;
+          if (clearsVehicle(w, mx, mz, carY, groundY)) return;
+          segs.push({ seg: true, x1: w[0], z1: w[1], x2: w[2], z2: w[3], r: 0 });
+        });
+      }
       const dim = window.__PMD_BMW_DIM || { length: 4.8, width: 1.92, wheelbase: 2.9 };
       // Régulateur de vitesse (panneau Commandes / touche Y, src/jarvis-bmw.js) :
       // tient la consigne en dosant gaz et léger frein moteur. Tout freinage
