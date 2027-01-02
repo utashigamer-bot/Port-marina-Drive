@@ -63,10 +63,8 @@ import { setupSpisa } from './spisa/street.js';
 import { createInteriors } from './streetlife/interiors.js';
 import { createDrunk } from './streetlife/drunk.js';   // a drink at a pub's door or at the rave: the screen wobbles (src/streetlife/drunk.js)
 import { createShouts } from './streetlife/shouts.js';
-import { createAmbience } from './audio/ambience.js';   // rain, the scirocco, the sea, gulls, cicadas, crickets, bells, trams and hooves
 import { createFootSound } from './audio/foot-sound.js';   // steps, landings and the vehicle's door
 import { setSfxSource, sfx } from './audio/sfx.js';   // the game's short sounds and beds, on the radio's AudioContext
-import { createCityAudio } from './audio/city-audio.js';   // traffic noise, horns, l'arrotino, the market voices
 import { createMarkets } from './streetlife/markets.js';   // Ballaro, the Vucciria and the Capo as living markets: stall lines along the real streets, awnings, crates, vendors
 import { createCloudSave } from './services/cloud-save.js';   // progress saved to the server by itself, restored with a code (Options)
 import { createRamps } from './roads/ramps.js';   // ramps and a car transporter trailer in the streets: the lapa leaves the ground from them (src/player/vehicle-sphere.js)
@@ -1449,9 +1447,11 @@ for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
 canvas.addEventListener('contextmenu', e => { if (canLookOnFoot()) e.preventDefault(); });
 radio = createRadio({ game }); // car radio (src/audio/radio.js): starts on the first tap/key; its controls live in the side menu
 setSfxSource(() => radio);
-const ambience = createAmbience({ camera, car, game, traffic, groundY, getWorld: () => world });
+// Port Marina Drive : ambiance d'origine supprimée (demande Léo-Paul), seule la musique douce BMW reste.
+const ambience = { update() {} };
 const footSound = createFootSound({ car });
-const cityAudio = createCityAudio({ scene, camera, car, game, traffic, getRadio: () => radio, mapMarkers, groundY });   // on the radio's AudioContext, so also from the first tap
+// Port Marina Drive : sons de ville d'origine supprimés, aucun double fond sonore.
+const cityAudio = { update() {}, debug: () => null };
 if (window.game) { window.game.cityAudio = cityAudio; window.game.ambience = ambience; import('./audio/sfx.js').then(m => { window.game.sfx = m; }); }
 watchVersion(game, { busy: () => missions?.busy?.(), keys });   // a new version: a wall over the game, after the mission in progress (src/services/version.js)
 const coords = createCoords({ game, car, camera, groundY, perf, minimap });

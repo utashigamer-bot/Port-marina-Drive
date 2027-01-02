@@ -1614,29 +1614,31 @@ cluster.innerHTML = `
 </div>`;
 const clusterStyle = document.createElement('style');
 clusterStyle.textContent = `
-#pmd-cluster{position:absolute;right:16px;bottom:104px;width:min(330px,42vw);z-index:4;pointer-events:none;
- padding:10px 14px 8px;border-radius:24px;background:linear-gradient(180deg,rgba(5,10,18,.88),rgba(5,10,18,.72));
+#pmd-cluster{position:absolute;right:14px;bottom:14px;width:min(218px,24vw);z-index:4;pointer-events:none;
+ padding:5px 8px 5px;border-radius:17px;background:linear-gradient(180deg,rgba(5,10,18,.88),rgba(5,10,18,.72));
  border:1px solid rgba(143,195,242,.4);box-shadow:0 18px 50px rgba(0,0,0,.55);backdrop-filter:blur(10px);color:#fff}
 #pmd-cluster svg{width:100%;height:auto;display:block}
 #pmd-cluster .cl-center{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);text-align:center}
-#pmd-cl-gear{font:800 30px 'Barlow Condensed',system-ui,sans-serif;color:var(--bmw-light);line-height:1}
-#pmd-cl-speed{font:800 64px 'Barlow Condensed',system-ui,sans-serif;line-height:.95;text-shadow:0 3px 18px rgba(0,0,0,.7)}
-#pmd-cluster .cl-unit{font:700 13px 'Barlow',system-ui,sans-serif;letter-spacing:.22em;color:rgba(255,255,255,.8)}
-#pmd-cl-mode{margin-top:3px;font:700 12px 'Barlow',system-ui,sans-serif;letter-spacing:.12em;color:rgba(255,255,255,.75)}
+#pmd-cl-gear{font:800 20px 'Barlow Condensed',system-ui,sans-serif;color:var(--bmw-light);line-height:1}
+#pmd-cl-speed{font:800 42px 'Barlow Condensed',system-ui,sans-serif;line-height:.95;text-shadow:0 3px 18px rgba(0,0,0,.7)}
+#pmd-cluster .cl-unit{font:700 10px 'Barlow',system-ui,sans-serif;letter-spacing:.22em;color:rgba(255,255,255,.8)}
+#pmd-cl-mode{margin-top:1px;font:700 9px 'Barlow',system-ui,sans-serif;letter-spacing:.12em;color:rgba(255,255,255,.75)}
 #pmd-cluster.manual #pmd-cl-gear{color:#ffb02e}
 #pmd-cluster.manual #pmd-cl-mode{color:#ffb02e}
-#pmd-cluster .cl-paddles{display:flex;gap:8px;justify-content:center;margin-top:2px;pointer-events:auto}
-#pmd-cluster .cl-paddles button{min-width:58px;min-height:44px;padding:0 14px;border-radius:999px;cursor:pointer;
+#pmd-cluster .cl-paddles{display:flex;gap:5px;justify-content:center;margin-top:1px;pointer-events:auto}
+#pmd-cluster .cl-paddles button{min-width:42px;min-height:34px;padding:0 9px;border-radius:999px;cursor:pointer;
  border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.1);color:#fff;
- font:800 17px 'Barlow',system-ui,sans-serif}
+ font:800 13px 'Barlow',system-ui,sans-serif}
 #pmd-cluster .cl-paddles button:active{background:var(--bmw)}
 #pmd-hud .pmd-speed{display:none}
 #pmd-hud .speedbox{display:none}
 #pmd-hud .pausebtn{top:14px}
-html.pmd-phone #pmd-cluster{right:auto;left:50%;transform:translateX(-50%);bottom:10px;width:min(252px,34vw);padding:4px 8px 5px;border-radius:16px}
-html.pmd-phone #pmd-cl-speed{font-size:38px}
-html.pmd-phone #pmd-cl-gear{font-size:23px}
-html.pmd-phone #pmd-cluster .cl-paddles button{min-width:46px;min-height:40px;font-size:14px;padding:0 10px}
+html.pmd-phone #pmd-cluster{left:auto;right:min(216px,24.5vw);transform:none;bottom:8px;width:min(174px,20vw);padding:3px 6px 4px;border-radius:14px}
+html.pmd-phone #pmd-cl-speed{font-size:34px}
+html.pmd-phone #pmd-cl-gear{font-size:17px}
+html.pmd-phone #pmd-cl-mode{font-size:8px;letter-spacing:.04em}
+html.pmd-phone #pmd-cluster .cl-paddles{gap:4px}
+html.pmd-phone #pmd-cluster .cl-paddles button{min-width:38px;min-height:36px;font-size:12px;padding:0 7px}
 `;
 document.head.append(clusterStyle);
 hud.append(cluster);

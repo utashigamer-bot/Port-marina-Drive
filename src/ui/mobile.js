@@ -81,10 +81,10 @@ export function setupMobile({ keys, car }) {
     <div class="rot-t"></div>
     <div class="rot-card"><i aria-hidden="true">i</i><p class="rot-it"></p></div>`);
   const rotateText = () => {   // in the language shown, and again when it changes
-    rotate.querySelector('.rot-t').textContent = T('Gira u telèfunu ri latu', 'Turn your phone sideways');
-    rotate.querySelector('.rot-it').textContent = T('Se la pagina non gira (succede aprendo il link da Instagram o Facebook), àprila nel browser del telefono: menu \u22ee o \u22ef, poi "Apri nel browser".', 'If the page doesn\'t rotate (it happens inside Instagram or Facebook), open it in your phone\'s browser: menu \u22ee or \u22ef, then "Open in browser".');
+    rotate.querySelector('.rot-t').textContent = 'Tourne ton téléphone sur le côté';
+    rotate.querySelector('.rot-it').textContent = 'Si la page ne tourne pas, ouvre-la dans le navigateur du téléphone : menu ⋮ ou ⋯, puis « Ouvrir dans le navigateur ».';
   };
-  rotateText(); onLang(rotateText);
+  rotateText();
   rotate.hidden = true;
 
   // ---- touch controls ----
@@ -101,15 +101,15 @@ export function setupMobile({ keys, car }) {
   steer.appendChild(stick);
   const drive = el('div', 'tc-drive');
   drive.append(
-    pad('p-jump', 'Space', ICON.jump, T('SAUTA', 'JUMP')),   // on foot only
-    pad('p-run', RUN, ICON.run, T('CURRI', 'RUN')),   // on foot only, above the forward pad where the nitro is in a vehicle
-    pad('p-brake', 'KeyS', ICON.down, 'FRENO'),
-    pad('p-gas', 'KeyW', ICON.up, 'GAS'),
-    pad('p-nos', 'ShiftLeft', ICON.nos, 'NOS'),
-    pad('p-horn', 'KeyH', HORN_ICON, 'CLACSON'),
-    pad('p-fly', 'KeyF', ICON.wing, 'ACCHIANA'));   // only shown with wings fitted (html.pd-wings, src/player/vehicle.js)
+    pad('p-jump', 'Space', ICON.jump, 'Sauter'),   // on foot only
+    pad('p-run', RUN, ICON.run, 'Courir'),   // on foot only, above the forward pad where the nitro is in a vehicle
+    pad('p-brake', 'KeyS', ICON.down, 'Frein'),
+    pad('p-gas', 'KeyW', ICON.up, 'Gaz'),
+    pad('p-nos', 'ShiftLeft', ICON.nos, 'Turbo'),
+    pad('p-horn', 'KeyH', HORN_ICON, 'Klaxon'),
+    pad('p-fly', 'KeyF', ICON.wing, 'Voler'));   // only shown with wings fitted (html.pd-wings, src/player/vehicle.js)
   ui.append(steer, drive);
-  onLang(() => { drive.querySelector('.p-jump b').textContent = T('SAUTA', 'JUMP'); drive.querySelector('.p-run b').textContent = T('CURRI', 'RUN'); });
+  // Port Marina Drive : libellés tactiles toujours en français.
 
   // main.js's buttons for getting out, in, stealing, calling the vehicle and CAFUḌḌA stand among the pads while the touch UI is on. They stay buttons (a tap or a hold of their
   // own, not a finger sliding between pads); which of them shows is CSS (src/mobile.css, .tp).
@@ -277,13 +277,13 @@ export function setupMobile({ keys, car }) {
   const horn = drive.querySelector('.p-horn');
   let flying = false;
   const relabel = () => {
-    const brake = T('FRENO', 'BRAKE');
-    brakeLabel.textContent = flying ? T('SCINNI', 'DESCEND') : brake;
+    const brake = 'Frein';
+    brakeLabel.textContent = flying ? 'Descendre' : brake;
     horn.classList.toggle('air-brake', flying);
     brakeLabel.parentElement.classList.toggle('descend', flying);
     horn.querySelector('i').innerHTML = flying ? AIR_BRAKE_ICON : HORN_ICON;
-    horn.querySelector('b').textContent = flying ? brake : T('CLACSON', 'HORN');
+    horn.querySelector('b').textContent = flying ? brake : 'Klaxon';
   };
-  relabel(); onLang(relabel);
+  relabel();
   return { setJoystick, releaseAll, setFlying(value) { if (flying !== !!value) { flying = !!value; relabel(); } }, adopt: buttons => { own = buttons; takeIn(); }, rotatePrompt: () => enabled && !rotate.hidden && portraitMQ.matches };
 }

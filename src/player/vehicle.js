@@ -789,7 +789,7 @@ export function createVehicle(env) {
   // ---------- nitro bar (own DOM element, outside the HUD corners) ----------
   const nosEl = document.createElement('div');
   nosEl.className = 'nosbar'; nosEl.hidden = true;
-  nosEl.innerHTML = '<span class="nosbar-l">NOS</span><span class="nosbar-t"><i></i><b></b></span>';
+  nosEl.innerHTML = '<span class="nosbar-l">Turbo</span><span class="nosbar-t"><i></i><b></b></span>';
   document.body.appendChild(nosEl);
   const nosFill = nosEl.querySelector('i'), nosOver = nosEl.querySelector('b');
   let nosShown = -1, overShown = -1, nosHidden = true;
