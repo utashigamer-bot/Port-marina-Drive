@@ -1145,7 +1145,13 @@ export function createLeanEngine({ renderer, scene, camera, sun, world, parts })
   // ---------- the cached shadow map ----------
   let origRender = null;
   const gl = renderer.getContext(), noop = () => {};
-  const MOVE = 16, ANG = Math.cos(0.3 * Math.PI / 180), SLICES = 6, MAXAGE = 1000, FADE = 800;   // a new static map when the car has gone 16 m (half a street) from the last one's centre, the sun has turned 0.3 degrees, or the world has changed
+  // Port Marina Drive (retour vidéo 2 janv. 2027) : vibration toutes les
+  // 3-4 s en roulant. À 15 km/h, 16 m = 3,8 s : chaque refonte de la carte
+  // d'ombres statiques (collecte + tri + 6 tranches de rendu) donnait un
+  // à-coup périodique. La boîte d'ombres fait ±160 m, donc rafraîchir tous
+  // les 40 m garde largement la couverture, et 12 tranches au lieu de 6
+  // divise par deux le surcoût de chaque frame du travail. Même rendu final.
+  const MOVE = 40, ANG = Math.cos(0.3 * Math.PI / 180), SLICES = 12, MAXAGE = 2500, FADE = 800;   // a new static map when the car has gone 40 m from the last one's centre, the sun has turned 0.3 degrees, or the world has changed
   // Only a turn of the sun gives the map a new direction: a map made because the car moved or the world changed keeps the last one, so its edges land on the same texels and nothing in view
   // jumps (it took the sun as it was, and the world is changed by traffic knocking parked cars about about once a second, so every refresh made all the shadows step: the owner, 8 Dec 2026).
   // A turn does move every edge, so the map it replaces stays on screen for FADE ms and the two are blended (the ghost light below), instead of all the shadows stepping at once.

@@ -795,7 +795,7 @@ export function createVehicle(env) {
   let nosShown = -1, overShown = -1, nosHidden = true;
 
   // ---------- camera ----------
-  const camState = { mode: -1, init: false, pos: new THREE.Vector3(), lookY: 0, lookLag: false, airPull: 0 };
+  const camState = { mode: -1, init: false, pos: new THREE.Vector3(), lookY: 0, lookLag: false, airPull: 0, gyS: null };
   let cockpit = null, carCabin = null, busCabin = null, tablet = null, phone = null, mirrors = null, lastCameraMode = null, interiorActive = false;
   const carCameraNames = ['Ri fora', 'Ri rintra', 'Cofanu', 'Luntanu', 'Tablet', 'Specchi', 'Ri supra'];   // the same names as the camera row in Opzioni (src/ui/ui.js cam0-cam6)
   const otherCameraNames = ['Ri fora', 'Luntanu', 'In prima', 'Ri supra'];
@@ -1014,28 +1014,45 @@ export function createVehicle(env) {
     cam.nosEnv += (car.nosAmt - cam.nosEnv) * Math.min(1, 6 * dt);
 
     // heading the camera follows: towards the direction of travel while sliding, lagging in turns
+    // Port Marina Drive (BMW, retour vidéo 2 janv. 2027) : la caméra bougeait
+    // trop à petite et grande vitesse. Le cap suivi est celui de la voiture
+    // seule (la direction de glisse faisait balancer l'image en dérive et en
+    // correction), lissé en exponentielle indépendante des FPS, assez vif
+    // pour suivre un virage sans retard excessif, assez doux pour filtrer
+    // les à-coups du cap physique.
+    const bmw = !!window.__PMD_BMW;
     let hT = walking ? car.footViewHeading : car.th;
-    if (!walking && car.vf > 0 && v > 4) hT = car.th + wrap(Math.atan2(car.vx, car.vz) - car.th) * 0.65 * sstep(4, 10, v);
+    if (!bmw && !walking && car.vf > 0 && v > 4) hT = car.th + wrap(Math.atan2(car.vx, car.vz) - car.th) * 0.65 * sstep(4, 10, v);
     if (!camState.init) cam.ang = hT;
-    cam.ang += wrap(hT - cam.ang) * (1 - Math.exp(-5 * dt));
+    cam.ang += wrap(hT - cam.ang) * (1 - Math.exp(-(bmw && !walking ? 3.4 : 5) * dt));
     const ca = (!walking && m === 2) || interior ? car.th : cam.ang;
     const f = _c.set(Math.sin(ca), 0, Math.cos(ca));
 
     const gy0 = groundY(car.x, car.z), gy = car.flying ? car.fy : gy0 + (car.jump || car.wet > 0.02 ? car.lift : car.deck || 0);   // car.deck: a bridge deck or tunnel floor under the car (src/roads/bridges.js); in the air or on the water the body's own height
+    // Hauteur de sol lissée (BMW) : trottoirs, raccords de tuiles et relief
+    // faisaient sauter la hauteur caméra et le point visé d'une frame à
+    // l'autre. Le lissage suit une vraie pente, il filtre les marches.
+    if (camState.gyS === null || !camState.init || Math.abs(gy - camState.gyS) > 8) camState.gyS = gy;
+    else camState.gyS += (gy - camState.gyS) * (1 - Math.exp(-3.5 * dt));
+    const gyCam = bmw && !walking && !car.flying ? camState.gyS : gy;
     // field of view: speed, nitro punch
-    const fovT = baseFov + sp01 * 11 + cam.nosEnv * 10 + cam.kick * 6 + cam.mom * 9;
-    cam.fov += (fovT - cam.fov) * Math.min(1, 7 * dt);
+    // BMW : quasi constant (+3° à pleine vitesse, montée très lente), plus
+    // de pompage zoom à chaque accélération / turbo.
+    const fovT = bmw ? baseFov + sp01 * 3 : baseFov + sp01 * 11 + cam.nosEnv * 10 + cam.kick * 6 + cam.mom * 9;
+    cam.fov += (fovT - cam.fov) * (bmw ? 1 - Math.exp(-1.2 * dt) : Math.min(1, 7 * dt));
     if (Math.abs(camera.fov - cam.fov) > 0.02) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
 
     // Road vibration stops at takeoff. Keep the short impact impulse.
     // Port Marina Drive (BMW) : pas de buzz de route haute fréquence, image
     // stable ; seul un vrai choc (trauma) secoue brièvement la caméra.
-    const tr = cam.trauma, amp = window.__PMD_BMW ? tr * tr * 0.22 : tr * tr * 0.45 + (car.flying ? 0 : (0.006 + 0.028 * sp01 * sp01) * (1 + cam.nosEnv * 1.6));
+    const tr = cam.trauma, amp = bmw ? tr * tr * 0.06 : tr * tr * 0.45 + (car.flying ? 0 : (0.006 + 0.028 * sp01 * sp01) * (1 + cam.nosEnv * 1.6));
     const tt = cam.t;
     const sx = (Math.sin(tt * 41) + Math.sin(tt * 67 + 1.3)) * 0.5 * amp, sy = (Math.sin(tt * 53 + 2.1) + Math.sin(tt * 79)) * 0.5 * amp * 0.7;
     const sz = (Math.sin(tt * 47 + 0.7) + Math.sin(tt * 71 + 4)) * 0.5 * amp;
-    const rollT = overhead ? 0 : clamp(-car.w * 0.016, -0.05, 0.05) + (tr * tr) * Math.sin(tt * 33) * (window.__PMD_BMW ? 0.012 : 0.03);
-    cam.roll += (rollT - cam.roll) * Math.min(1, 8 * dt);
+    const rollT = overhead ? 0 : bmw
+      ? clamp(-car.w * 0.006, -0.018, 0.018) + (tr * tr) * Math.sin(tt * 33) * 0.004
+      : clamp(-car.w * 0.016, -0.05, 0.05) + (tr * tr) * Math.sin(tt * 33) * 0.03;
+    cam.roll += (rollT - cam.roll) * (bmw ? 1 - Math.exp(-4 * dt) : Math.min(1, 8 * dt));
 
     if (interior) {
       const nativeDash = !streetData && !!rig?.A?.nativeDash;
@@ -1072,7 +1089,7 @@ export function createVehicle(env) {
       } else {
         camera.position.set(car.x + Math.cos(car.th)*side + f.x*forward, rig.root.position.y + eye, car.z - Math.sin(car.th)*side + f.z*forward);
         camera.lookAt(camera.position.x + f.x*24, camera.position.y - (busLength ? 2.1 : 0.9), camera.position.z + f.z*24);
-        camera.rotateZ(cam.roll * .5 + car.roll * .35);
+        camera.rotateZ(bmw ? cam.roll * .25 + car.roll * .15 : cam.roll * .5 + car.roll * .35);
       }
       camState.pos.copy(camera.position);
       setNear(0.08); cockpit.position.copy(camera.position); cockpit.quaternion.copy(camera.quaternion); cockpit.visible = true;
@@ -1133,7 +1150,7 @@ export function createVehicle(env) {
       const roadAhead=car.flying ? gy : hooks.level?.(tx,tz,gy+1.2);
       const rise=Number.isFinite(roadAhead) ? roadAhead-gy : car.deck ? 0 : groundY(tx,tz)-gy0;
       camera.lookAt(tx,gy+1.2+clamp(rise,-4,4),tz);
-      camera.rotateZ(cam.roll + car.roll * 0.5);
+      camera.rotateZ(bmw ? cam.roll * .5 + car.roll * .2 : cam.roll + car.roll * 0.5);
       setNear(0.5);   // the bonnet is right under the camera
       camState.init = true;
       if (rig) rig.driver.visible = false;
@@ -1152,17 +1169,36 @@ export function createVehicle(env) {
     camState.airPull += (targetPull - camState.airPull) * (camState.init ? 1 - Math.exp(-4 * dt) : 1);
     const hi = camState.airPull;   // up in the air the camera backs off a little, to show the city under the wings
     const chaseEffects = !walking && m < 2;
-    const dist = dist0 + (chaseEffects ? sp01 * 1.8 + cam.nosEnv * 0.7 + hi * 3.5 + cam.mom * 7 : 0);   // cam.mom: a scripted moment (api.camMoment) backs the camera off
-    const dx = car.x - f.x * dist, dz = car.z - f.z * dist, dy = gy + h + (chaseEffects ? sp01 * 0.5 + hi * 1.6 + cam.mom * 4 : 0);
-    if (!camState.init) { camState.pos.set(dx, dy, dz); camState.lookY = gy + T.camH; camState.lookLag = false; camState.init = true; }
+    // BMW : distance et hauteur constantes, quelle que soit la vitesse ou le
+    // turbo. Avant, +1,8 m de recul et +0,5 m de hauteur avec la vitesse
+    // faisaient respirer l'image à chaque accélération.
+    const dist = dist0 + (chaseEffects && !bmw ? sp01 * 1.8 + cam.nosEnv * 0.7 + hi * 3.5 + cam.mom * 7 : 0);   // cam.mom: a scripted moment (api.camMoment) backs the camera off
+    const dx = car.x - f.x * dist, dz = car.z - f.z * dist, dy = gyCam + h + (chaseEffects && !bmw ? sp01 * 0.5 + hi * 1.6 + cam.mom * 4 : 0);
+    if (!camState.init) { camState.pos.set(dx, dy, dz); camState.lookY = gyCam + T.camH; camState.lookLag = false; camState.init = true; }
     const kh = 1 - Math.exp(-(overhead ? 3 : 22) * dt), kv = 1 - Math.exp(-(overhead ? 3 : 6) * dt);
-    camState.pos.x += (dx - camState.pos.x) * kh; camState.pos.z += (dz - camState.pos.z) * kh; camState.pos.y += (dy - camState.pos.y) * kv;
+    if (bmw && !walking && !overhead) {
+      // Ancrage direct : la position est recalculée chaque frame depuis la
+      // voiture et le cap lissé. L'ancien ressort horizontal (22/s) collait
+      // la caméra à un point qui tournait autour de la voiture à chaque
+      // coup de volant, et un ressort plus mou aurait reculé avec la
+      // vitesse. Ici la distance reste constante, seule la rotation du
+      // cap est lissée, donc l'image tourne en douceur et la voiture
+      // reste centrée.
+      camState.pos.set(dx, dy, dz);
+    } else {
+      camState.pos.x += (dx - camState.pos.x) * kh; camState.pos.z += (dz - camState.pos.z) * kh; camState.pos.y += (dy - camState.pos.y) * kv;
+    }
     // the height looked at: in the air it trails the climb as the camera's own height does, so a tap of ACCHIANA moves the view up or down as a whole and does not tip it (the camera
     // lagging while the point it looks at jumped swung the view about 1 m and 4 degrees at each press or release, 2 Dec 2026); after landing it catches up the same way, then
     // follows the car at once on the ground as before
-    const lyT = gy + T.camH;
-    if (car.flying && !overhead && !walking) camState.lookLag = true; else if (Math.abs(lyT - camState.lookY) < 0.02 || overhead || walking) camState.lookLag = false;
-    camState.lookY = camState.lookLag ? camState.lookY + (lyT - camState.lookY) * kv : lyT;
+    const lyT = gyCam + T.camH;
+    if (bmw && !walking && !overhead) {
+      // Point visé lissé lui aussi : il ne saute plus avec le sol.
+      camState.lookY += (lyT - camState.lookY) * (1 - Math.exp(-3.5 * dt));
+    } else {
+      if (car.flying && !overhead && !walking) camState.lookLag = true; else if (Math.abs(lyT - camState.lookY) < 0.02 || overhead || walking) camState.lookLag = false;
+      camState.lookY = camState.lookLag ? camState.lookY + (lyT - camState.lookY) * kv : lyT;
+    }
     const p = _p.copy(camState.pos);
     // Frame the door on the open side, before applying wall and tunnel clearance.
     const doorView = !overhead && camState.doorView || 0;
@@ -1184,7 +1220,7 @@ export function createVehicle(env) {
       if (!slide || t < 1) cameraSlide = 0;
       else {
         const want = (leftGap + rightGap) * sstep(3.5, 4.4, p.y - gy);
-        cameraSlide += (want - cameraSlide) * (1 - Math.exp(-13 * dt));
+        cameraSlide += (want - cameraSlide) * (1 - Math.exp(-(bmw ? 5 : 13) * dt));
         if (Math.abs(cameraSlide) > .01) {
           const x = p.x - f.z * cameraSlide, z = p.z + f.x * cameraSlide;
           // Never let the correction put the car behind another wall.
@@ -1193,7 +1229,10 @@ export function createVehicle(env) {
       }
       if (viewBlock) t = Math.min(t, viewBlock(car.x, car.z, p.x, p.z));   // trunks, poles, kiosks: the same pull-in as a wall
       const kT = t < 1 ? Math.max(0.15, t * 0.85) : 1;
-      cam.pull += (kT - cam.pull) * (kT < cam.pull ? 1 : Math.min(1, 5 * dt));   // in at once, back out over a fraction of a second: a pole going by is a nudge, not a jolt
+      // BMW : rentrée lissée aussi (14/s, ~0,2 s) au lieu d'un coup sec
+      // quand un poteau ou un mur passe entre la voiture et la caméra ;
+      // ressortie douce. Assez rapide pour ne pas rester dans un mur.
+      cam.pull += (kT - cam.pull) * (bmw ? 1 - Math.exp(-(kT < cam.pull ? 14 : 3) * dt) : kT < cam.pull ? 1 : Math.min(1, 5 * dt));   // in at once, back out over a fraction of a second: a pole going by is a nudge, not a jolt
       if (cam.pull < 0.995) { const k = cam.pull; p.x = car.x + (p.x - car.x) * k; p.z = car.z + (p.z - car.z) * k;
         if (walking) p.y -= (1 - k) * Math.max(0, p.y - gy - 2.5);   // on foot a wall behind brings the camera in and down to just over the head: from straight above the walker was a flat disc
         else p.y += (1 - k) * 2.5; }
@@ -1201,7 +1240,7 @@ export function createVehicle(env) {
     if (!overhead && !car.flying) camClear.apply(p, car, gy, dt, Math.abs(sy) + car.hop * 0.6);   // under the roof of a tunnel, a gate or a flyover (src/player/camera-clear.js)
     const lvC = car.flying || !hooks.level ? NaN : hooks.level(p.x, p.z, gy + 1.2);   // the deck or tunnel floor under the camera itself: the car may be out of the tunnel while the camera is still in it, or the other way round
     p.y = Math.max(p.y, (lvC === lvC ? lvC : groundY(p.x, p.z) + (car.flying ? 0 : car.deck || 0)) + 1.2);   // (on a deck the camera stays above the deck, in a tunnel under the roof)
-    camera.position.set(p.x + sx, p.y + sy + (overhead ? 0 : car.hop * 0.6), p.z + sz);
+    camera.position.set(p.x + sx, p.y + sy + (overhead ? 0 : car.hop * (bmw ? 0.25 : 0.6)), p.z + sz);
     const look = f.clone().multiplyScalar(walking ? 1.8 * cam.pull * cam.pull : overhead ? 0 : T.camAhead || 3.5).add(_p.set(car.x, walking ? gy + 1.0 : camState.lookY, car.z));
     if (doorView) look.lerp(_p.set(car.x+f.x*doorForward,gy+1,car.z+f.z*doorForward),Math.abs(doorView));
     camera.lookAt(look);

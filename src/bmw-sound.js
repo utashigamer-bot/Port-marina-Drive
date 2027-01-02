@@ -215,6 +215,10 @@ function musicNote(freq,t,dur,peak,type){
 }
 function musicSchedule(){
   if(!ctx||!nodes) return;
+  // En conduite le gain est à zéro : ne pas créer d'oscillateurs pour rien
+  // (travail périodique toutes les 0,55 s, nappe toutes les 4,4 s).
+  // À la reprise, musicNextT en retard est rattrapé ci-dessous sans rafale.
+  if(!musicOn && nodes.musicGain.gain.value < 0.01) return;
   const stepDur=0.55; // lent et calme
   if(musicNextT < ctx.currentTime - 0.3) musicNextT = ctx.currentTime + 0.05; // retard (lag) : on saute, jamais de rafale de notes
   while(musicNextT < ctx.currentTime + 0.8){
